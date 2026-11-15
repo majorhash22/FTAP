@@ -403,6 +403,19 @@
     "bytes": 24918
   },
   {
+    "source": "assets/teams/kneegrow/hitori.png",
+    "sourceBytes": 2027183,
+    "sourceSHA256": "9297d4c87088fef821e3563d8ef3e0c966f112658f03e8900b50d812747000f8",
+    "sourceWidth": 1254,
+    "sourceHeight": 1254,
+    "hasAlpha": false,
+    "lossless": false,
+    "path": "assets/optimized/teams/kneegrow/hitori.webp",
+    "width": 640,
+    "height": 640,
+    "bytes": 25412
+  },
+  {
     "source": "assets/teams/kneegrow/ivan.png",
     "sourceBytes": 2016525,
     "sourceSHA256": "d334f7df056e7c8d5286f17b0d45dcd7409b1e1cb978300706a142b5ac8bb9be",
