@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server/index.mjs",
     "setup:admin": "node tools/setup-admin.mjs",
+    "build:checkin": "node tools/build-checkin.mjs",
+    "setup:checkin": "node --env-file-if-exists=.env tools/setup-checkin.mjs",
     "test": "node --test --test-isolation=none tests/*.test.cjs tests/*.test.mjs"
   }
 }

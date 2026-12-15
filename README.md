@@ -4,6 +4,10 @@ The interactive trophy room is documented in [TROPHY.md](TROPHY.md), including c
 
 The API-backed match portal is documented in [ADMIN.md](ADMIN.md). Run `npm run setup:admin` and `npm start` on Node.js 24+ for admin sign-in, saved match imports and public scoreboards. Static hosting alone continues to show the site but cannot run this backend.
 
+Tournament attendance is documented in [CHECKIN.md](CHECKIN.md). The `/checkin/` masterlist groups all 35 players by team and supports search, status filters and individual private-signature confirmations. Run `npm run setup:checkin` to create the private organizer signature list. The deadline is December 22, 2026 at 11:59 PM Philippine time. Shared confirmations require the Node backend and its persistent database.
+
+For Railway deployment alongside the existing GitHub Pages website, follow [RAILWAY.md](RAILWAY.md).
+
 ## Image optimization
 
 The site serves WebP copies from `assets/optimized/`. The complete optimized image set, including mobile hero and trophy preview variants, is 7.38 MB versus 98.02 MB of original artwork (92.5% fewer image bytes). Originals remain available in `assets/` for future edits. Portraits and backgrounds use high-quality compression; full-resolution trophy textures retain identical pixels and transparent edges.

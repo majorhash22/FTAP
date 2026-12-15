@@ -4,6 +4,7 @@ import { AppError, requireValue, matchId, accountId, loadTournament, normalizeMa
 import { openStore } from './store.mjs';
 import { digest, newSession, sessionToken, verifyPassword } from './auth.mjs';
 import { createOpenDota } from './opendota.mjs';
+import { loadCheckinTournament, checkinState, confirmCheckin } from './checkin.mjs';
 
 export function createApplication(config) {
   const root = path.resolve(config.root);
@@ -13,11 +14,13 @@ export function createApplication(config) {
   // Restarting or rotating credentials revokes existing admin sessions.
   store.db.exec('DELETE FROM sessions');
   const tournament = loadTournament(root);
+  const checkinTournament = loadCheckinTournament(root);
   const clock = config.clock || Date.now;
   const provider = config.provider || createOpenDota({ store, apiKey: config.apiKey || '', fetcher: config.fetcher, clock });
   const attempts = new Map();
   const rootFiles = new Set(['index.html', 'styles.css', 'app.js', 'community.js', 'teams.css',
-    'matches.css', 'matches.js', 'match-data.js', 'match-data.css', 'trophy.js', 'trophy.css']);
+    'matches.css', 'matches.js', 'match-data.js', 'match-data.css', 'trophy.js', 'trophy.css',
+    'checkin.css', 'checkin.js', 'checkin-data.js']);
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
   function json(value, status = 200, extra = {}) {
@@ -62,6 +65,14 @@ export function createApplication(config) {
     const url = new URL(request.url), route = url.pathname;
     if (request.method === 'GET' && route === '/api/health') return json({ ok: true, adminConfigured: Boolean(config.passwordHash) });
     if (request.method === 'GET' && route === '/api/results') return json({ results: store.results() }, 200, { 'Access-Control-Allow-Origin': '*' });
+    if (request.method === 'OPTIONS' && ['/api/checkin', '/api/checkin/confirm'].includes(route)) return new Response(null, { status: 204 });
+    if (request.method === 'GET' && route === '/api/checkin') return json(checkinState(store, checkinTournament, clock()));
+    if (request.method === 'POST' && route === '/api/checkin/confirm') {
+      limit('checkin:' + clientIp, 60, 10 * 60000);
+      limit('checkin:global', 600, 10 * 60000);
+      const data = await body(request);
+      return json(confirmCheckin(store, checkinTournament, data, clock()));
+    }
     if (route === '/api/admin/login' && request.method === 'POST') {
       sameOrigin(request);
       requireValue(config.passwordHash, 'Admin login is not configured. Run npm run setup:admin on the server.', 503);
@@ -136,7 +147,7 @@ export function createApplication(config) {
   }
   function allowed(relative) {
     return !relative.split(/[\\/]/).some(part => part.startsWith('.')) &&
-      (rootFiles.has(relative) || /^(assets|admin|matches)[\\/]/.test(relative));
+      (rootFiles.has(relative) || /^(assets|admin|matches|checkin)[\\/]/.test(relative));
   }
   async function staticFile(request) {
     requireValue(['GET', 'HEAD'].includes(request.method), 'Method not allowed.', 405);
@@ -144,7 +155,7 @@ export function createApplication(config) {
     try { pathname = decodeURIComponent(new URL(request.url).pathname); } catch { throw new AppError(400, 'Invalid URL.'); }
     let relative = pathname.replace(/^\/+/, '');
     if (!relative || relative.endsWith('/')) relative += 'index.html';
-    if (relative === 'matches' || relative === 'admin') return new Response(null, { status: 308, headers: { Location: origin + '/' + relative + '/' } });
+    if (['matches', 'admin', 'checkin'].includes(relative)) return new Response(null, { status: 308, headers: { Location: origin + '/' + relative + '/' } });
     requireValue(allowed(relative), 'Not found.', 404);
     const filename = path.resolve(root, relative);
     requireValue(filename.startsWith(root + path.sep), 'Not found.', 404);
@@ -170,6 +181,12 @@ export function createApplication(config) {
           error instanceof AppError ? error.status : 500);
       }
       response.headers.set('X-Content-Type-Options', 'nosniff');
+      if (['/api/checkin', '/api/checkin/confirm'].includes(new URL(request.url).pathname)) {
+        // Confirmation uses a player-specific secret, never an admin cookie.
+        response.headers.set('Access-Control-Allow-Origin', '*');
+        response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        response.headers.set('Access-Control-Allow-Headers', 'Content-Type');
+      }
       response.headers.set('X-Frame-Options', 'DENY');
       response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
       response.headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.cloudflare.steamstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");

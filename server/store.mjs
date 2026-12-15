@@ -14,7 +14,8 @@ export function openStore(filename) {
     'CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, match_id TEXT NOT NULL, payload TEXT NOT NULL, created INTEGER NOT NULL);',
     'CREATE TABLE IF NOT EXISTS results (fixture_id TEXT PRIMARY KEY, match_id TEXT NOT NULL UNIQUE, payload TEXT NOT NULL, updated INTEGER NOT NULL);',
     'CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, payload TEXT NOT NULL, expires INTEGER NOT NULL);',
-    'CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, action TEXT NOT NULL, fixture_id TEXT, match_id TEXT, created INTEGER NOT NULL);'
+    'CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, action TEXT NOT NULL, fixture_id TEXT, match_id TEXT, created INTEGER NOT NULL);',
+    'CREATE TABLE IF NOT EXISTS checkin_codes (event_id TEXT NOT NULL, roster_key TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE, confirmed_at INTEGER, PRIMARY KEY(event_id,roster_key));'
   ].join('\n'));
   return {
     db, close: () => db.close(),

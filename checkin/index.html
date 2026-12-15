@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111619">
+  <meta name="description" content="Confirm your own attendance for FTAP Year-End Civil War. Find your team and check in with your private player signature by December 22, 2026, 11:59 PM Philippine time.">
+  <title>Tournament check-in | FTAP</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../styles.css?v=checkin-1">
+  <link rel="stylesheet" href="../teams.css?v=checkin-1">
+  <link rel="stylesheet" href="../checkin.css?v=1">
+  <script defer src="../community.js?v=checkin-1"></script>
+  <script defer src="../checkin-data.js?v=1"></script>
+  <script defer src="../checkin.js?v=1"></script>
+</head>
+<body class="checkin-page">
+  <a class="skip-link" href="#main">Skip to check-in</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="FTAP home"><span class="brand-name"><span class="brand-ft">FT</span><span class="brand-ap">AP</span></span></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="menu-lines" aria-hidden="true"></span><span class="menu-label">Menu</span></button>
+      <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+        <a href="../index.html#community">Community</a><a href="../index.html#events">Events</a><a href="../matches/">Matches</a><a href="index.html" aria-current="page">Check-in</a><a href="../index.html#trophy">Trophy</a><a href="../index.html#gallery">Gallery</a><a href="../index.html#rules">Rules</a>
+        <a class="button button-outline nav-join" href="../index.html#join">Join Discord</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="container checkin-main">
+    <section class="checkin-intro" aria-labelledby="checkin-title">
+      <div>
+        <h1 id="checkin-title">Tournament<br><span>check-in.</span></h1>
+        <p>Year-End Civil War · December 26–27, 2026</p>
+        <p class="checkin-description">Your spot. Your commitment. Every player confirms their own attendance with a private signature from the organizer.</p>
+      </div>
+      <aside class="checkin-deadline" aria-label="Confirmation deadline">
+        <p>Confirmation deadline</p>
+        <strong>December 22</strong>
+        <time datetime="2026-12-22T23:59:00+08:00">2026 · 11:59 PM PHT</time>
+        <span>Philippine time · UTC+8</span>
+      </aside>
+    </section>
+    <ol class="checkin-steps" aria-label="How to check in">
+      <li><span>01</span> Message the organizer yourself</li>
+      <li><span>02</span> Get your private player signature</li>
+      <li><span>03</span> Find your name and confirm</li>
+    </ol>
+    <section class="checkin-masterlist" aria-labelledby="masterlist-title">
+      <div class="checkin-list-heading"><h2 id="masterlist-title">Player masterlist</h2><p id="checkin-totals">Loading roster…</p></div>
+      <div class="checkin-progress" role="progressbar" aria-label="Players with confirmed attendance" aria-valuemin="0" aria-valuemax="35" aria-valuenow="0" aria-valuetext="Attendance status is loading"><span id="checkin-progress-fill"></span></div>
+      <form class="checkin-filters" role="search" aria-label="Search the tournament roster">
+        <label for="checkin-search">Find a player or team<input id="checkin-search" type="search" placeholder="Search player or team…" autocomplete="off" aria-controls="checkin-masterlist"></label>
+        <div class="checkin-filter-field"><label for="checkin-team">Team</label><select id="checkin-team" aria-controls="checkin-masterlist"><option value="all">All teams</option></select></div>
+        <div class="checkin-filter-field"><label for="checkin-status">Attendance</label><select id="checkin-status" aria-controls="checkin-masterlist"><option value="all">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option></select></div>
+      </form>
+      <div class="checkin-sync"><p id="checkin-live" role="status" aria-live="polite">Connecting to shared attendance…</p><button id="checkin-refresh" type="button">Refresh status</button></div>
+      <p id="checkin-feedback" class="checkin-feedback" role="status" aria-live="polite" hidden></p>
+      <p id="checkin-count" class="checkin-result-count" role="status" aria-live="polite"></p>
+      <div id="checkin-masterlist"></div>
+      <div id="checkin-empty" class="checkin-empty" hidden><h3>No players found</h3><p>Try another name or clear your filters.</p><button id="checkin-clear" class="button button-outline" type="button">Clear filters</button></div>
+      <noscript><p>Enable JavaScript to search the masterlist and submit your private signature. You can still contact the organizer directly about attendance.</p></noscript>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="container footer-inner"><p><span class="brand-ft">FT</span><span class="brand-ap">AP</span> · Full-Time Adulting, Part-Time Gaming</p><a href="../index.html#tournament-teams">Back to tournament roster</a></div></footer>
+  <dialog id="checkin-dialog" class="checkin-dialog" aria-labelledby="checkin-dialog-title" aria-describedby="checkin-dialog-description">
+    <button id="checkin-close" class="checkin-close" type="button" aria-label="Close confirmation">×</button>
+    <h2 id="checkin-dialog-title">Confirm your attendance</h2>
+    <p id="checkin-dialog-player" class="checkin-dialog-player"></p>
+    <p id="checkin-dialog-description">Paste the private signature the organizer sent directly to you. It works only for your player entry.</p>
+    <form id="checkin-form">
+      <label for="checkin-signature">Your unique signature<input id="checkin-signature" name="signature" type="password" placeholder="Paste your FTAP signature" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="80" required aria-describedby="checkin-code-help"></label>
+      <p id="checkin-code-help">Keep your signature private. Confirm only your own attendance.</p>
+      <label class="checkin-consent"><input id="checkin-consent" type="checkbox" required><span id="checkin-commitment"></span></label>
+      <p id="checkin-form-error" class="checkin-form-error" role="alert" hidden></p>
+      <button id="checkin-submit" class="button button-primary" type="submit">Confirm my attendance</button>
+      <p class="checkin-form-deadline">Deadline: December 22, 2026 · 11:59 PM PHT</p>
+    </form>
+  </dialog>
+</body>
+</html>
