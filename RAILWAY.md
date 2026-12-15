@@ -39,6 +39,8 @@ For a new FTAP deployment, attach a volume to the FTAP service with mount path:
 /app/.data
 ```
 
+Create this volume in Railway's dashboard. Railway rejects Dockerfile `VOLUME` instructions during build validation, so the Dockerfile leaves storage mounting to Railway.
+
 If your existing FTAP backend already has a database, preserve its volume and database path. The paths below assume the mount point above; do not replace an existing database to add check-in.
 
 In the service's **Settings → Networking → Public Networking**, select **Generate Domain** and use target port `3000`. Copy the HTTPS URL, for example:
