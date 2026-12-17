@@ -173,7 +173,7 @@ window.FTAP_CHECKIN = {
           "photo": "assets/optimized/teams/kneegrow/lazy.webp",
           "reserve": true,
           "captain": false,
-          "role": "Substitute"
+          "role": "Mid Lane"
         }
       ]
     },
@@ -353,7 +353,7 @@ window.FTAP_CHECKIN = {
           "photo": "assets/optimized/teams/team-wraith/wis.webp",
           "reserve": true,
           "captain": false,
-          "role": "Substitute"
+          "role": "Offlane"
         }
       ]
     }
