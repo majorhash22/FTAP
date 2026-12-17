@@ -1,0 +1,6 @@
+.admin-mvp-identity{margin-top:20px;max-width:600px}.admin-mvp-identity label{font-size:13px}.admin-mvp-identity .admin-help{margin-top:9px}
+.mvp-card-heading{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}.mvp-card-heading h2{margin-bottom:0}.mvp-card-heading .button{font-size:11px}
+.mvp-card-preview{margin-top:22px;max-width:480px;width:100%}.mvp-card-canvas{display:block;width:100%;height:auto;border:1px solid var(--border)}
+.mvp-card-note{font-size:12px;color:var(--muted);margin-top:16px;max-width:80ch;overflow-wrap:anywhere}.mvp-card-note[data-state=error]{color:#ffb4a9}.admin-published-actions{display:flex;gap:10px;flex-shrink:0;flex-wrap:wrap}.admin-published-row>div:first-child{min-width:0;overflow-wrap:anywhere}
+.admin-actions button:disabled,.mvp-card-heading button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:480px){.mvp-card-heading{align-items:stretch;gap:14px}.mvp-card-heading .button{width:100%}.admin-published-actions{width:100%;flex-direction:column}.admin-mvp-identity select{font-size:14px}.mvp-card-note{font-size:11px}}

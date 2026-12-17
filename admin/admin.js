@@ -3,12 +3,14 @@
   const $ = selector => document.querySelector(selector);
   const { element, renderGame } = window.FTAPMatchData;
   let csrf = '', state = null, draft = null;
+  let identityContext = '', cardEpoch = 0, currentCard = null, currentCanvas = null;
   const names = new Map();
   function status(message, kind = '') {
     $('#admin-status').textContent = message;
     $('#admin-status').dataset.state = kind;
   }
   function signOutView() {
+    resetCard(); identityContext = '';
     csrf = ''; state = null; draft = null;
     $('#admin-workspace').hidden = true; $('#login-panel').hidden = false; $('#logout').hidden = true;
     $('#match-preview').replaceChildren(); $('#roster-fields').replaceChildren(); $('#published-results').replaceChildren();
@@ -31,10 +33,37 @@
     if (button.disabled) return;
     button.disabled = true;
     try { await action(); } catch (error) { status(error.message, 'error'); }
-    finally { button.disabled = false; }
+    finally {
+      button.disabled = button.id === 'generate-mvp-card'
+        ? !draft || !$('#fixture-select').value || !$('#radiant-select').value || !$('#mvp-roster-select').value
+        : button.id === 'download-mvp-card' ? !currentCard || !currentCanvas : false;
+    }
   }
   function option(value, label) {
     const result = element('option', '', label); result.value = value; return result;
+  }
+  function resetCard() {
+    cardEpoch++; currentCard = null; currentCanvas = null;
+    $('#mvp-card-panel').hidden = true; $('#mvp-card-preview').replaceChildren();
+    $('#download-mvp-card').disabled = true;
+  }
+  async function showCard(card) {
+    resetCard();
+    const epoch = cardEpoch;
+    $('#mvp-card-panel').hidden = false;
+    $('#mvp-card-status').dataset.state = '';
+    $('#mvp-card-status').textContent = 'Preparing the team card and item images…';
+    try {
+      const rendered = await window.FTAPMvpCard.render(card);
+      if (epoch !== cardEpoch) return;
+      currentCard = card; currentCanvas = rendered.canvas;
+      $('#mvp-card-preview').replaceChildren(rendered.canvas);
+      $('#mvp-card-status').textContent = rendered.warnings.length ? rendered.warnings.join(' ') : 'Ready to download. Roster identity: ' + card.player.name + ' · ' + card.team.name + '.';
+      $('#download-mvp-card').disabled = false;
+    } catch (error) {
+      if (epoch !== cardEpoch) return;
+      $('#mvp-card-status').dataset.state = 'error'; $('#mvp-card-status').textContent = error.message;
+    }
   }
   function publishedList() {
     const target = $('#published-results');
@@ -51,7 +80,15 @@
         await api('results/' + result.fixtureId, { method: 'DELETE' });
         await loadState(); status('Result unpublished. The public fixture is pending again.', 'success');
       }));
-      row.append(copy, remove); target.append(row);
+      const actions = element('div', 'admin-published-actions');
+      if (result.mvpCard) {
+        const view = element('button', '', 'View MVP card'); view.type = 'button';
+        view.addEventListener('click', () => busy(view, async () => {
+          await showCard(result.mvpCard); $('#mvp-card-panel').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }));
+        actions.append(view);
+      }
+      actions.append(remove); row.append(copy, actions); target.append(row);
     });
   }
   function rosterForm() {
@@ -82,6 +119,9 @@
     $('#login-panel').hidden = true; $('#admin-workspace').hidden = false; $('#logout').hidden = false;
   }
   function updatePreview() {
+    const hadCard = !$('#mvp-card-panel').hidden;
+    resetCard();
+    if (hadCard) status('MVP selection changed. Generate a new card.');
     if (!draft) return;
     const fixture = state.tournament.fixtures.find(f => f.id === $('#fixture-select').value);
     const radiantTeam = $('#radiant-select').value;
@@ -89,6 +129,25 @@
     const game = { ...draft.game, radiantTeam, direTeam };
     const slot = $('#mvp-select').value === '' ? draft.suggestedMvp.slot : Number($('#mvp-select').value);
     game.mvp = { slot, source: $('#mvp-select').value === '' ? 'ftap-calculated' : 'admin-selected' };
+    const participant = game.players.find(player => player.slot === slot);
+    const teamId = participant.side === 'radiant' ? radiantTeam : direTeam;
+    const context = [draft.draftId, fixture?.id || '', radiantTeam, slot].join('|');
+    const select = $('#mvp-roster-select');
+    if (context !== identityContext) {
+      identityContext = context;
+      select.replaceChildren(option('', teamId ? 'Choose the MVP roster player' : 'Confirm the fixture and sides first'));
+      const team = state.tournament.teams.find(team => team.id === teamId);
+      team?.players.forEach(player => select.append(option(player.key, player.name + ' · ' + player.role)));
+      select.disabled = !team;
+      if (team?.players.some(player => player.key === participant.rosterKey)) select.value = participant.rosterKey;
+    }
+    const conflict = participant.rosterTeam && participant.rosterTeam !== teamId;
+    $('#mvp-identity-note').textContent = conflict
+      ? 'The saved account mapping says ' + names.get(participant.rosterTeam) + '. Check the fixture sides and explicitly select the correct roster player.'
+      : participant.rosterKey && select.value === participant.rosterKey
+        ? 'Roster identity selected from the participant’s saved Dota account ID.'
+        : 'Select this participant’s roster identity to use their photo and team theme. Imported statistics stay with this participant.';
+    $('#generate-mvp-card').disabled = !fixture || !radiantTeam || !select.value;
     $('#match-preview').replaceChildren(renderGame(game, names));
     $('#side-note').textContent = direTeam ? 'Dire: ' + names.get(direTeam) + '. Winner from match data: ' + names.get(game.radiantWin ? radiantTeam : direTeam) + '.' : 'Choose the fixture and its Radiant team to identify the winner.';
   }
@@ -124,7 +183,7 @@
     event.preventDefault();
     busy(event.submitter || $('#import-form button'), async () => {
       status('Fetching match details…');
-      draft = null; $('#preview-panel').hidden = true;
+      draft = null; identityContext = ''; resetCard(); $('#preview-panel').hidden = true;
       const result = await api('import', { method: 'POST', body: JSON.stringify({ matchId: $('#dota-match-id').value.trim() }) });
       draft = result;
       $('#fixture-select').value = result.inferred?.fixtureId || '';
@@ -141,14 +200,33 @@
   $('#fixture-select').addEventListener('change', updateFixture);
   $('#radiant-select').addEventListener('change', updatePreview);
   $('#mvp-select').addEventListener('change', updatePreview);
+  $('#mvp-roster-select').addEventListener('change', updatePreview);
+  function selectedResult() {
+    const selected = $('#mvp-select').value;
+    return { draftId: draft.draftId, fixtureId: $('#fixture-select').value, radiantTeam: $('#radiant-select').value,
+      mvpSlot: selected === '' ? null : Number(selected), mvpRosterKey: $('#mvp-roster-select').value };
+  }
+  $('#generate-mvp-card').addEventListener('click', () => busy($('#generate-mvp-card'), async () => {
+    if (!draft || !$('#publish-form').reportValidity()) return;
+    resetCard(); const epoch = cardEpoch;
+    status('Generating the MVP card…');
+    const response = await api('mvp-card', { method: 'POST', body: JSON.stringify(selectedResult()) });
+    if (epoch !== cardEpoch) return;
+    await showCard(response.card);
+    if (currentCard) {
+      status('MVP card generated. Downloading the image does not publish the match.', 'success');
+      $('#mvp-card-panel').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }));
+  $('#download-mvp-card').addEventListener('click', () => busy($('#download-mvp-card'), async () => {
+    if (currentCard && currentCanvas) await window.FTAPMvpCard.download(currentCanvas, currentCard);
+  }));
   $('#publish-form').addEventListener('submit', event => {
     event.preventDefault();
     busy(event.submitter || $('#publish-form button'), async () => {
       if (!draft) throw new Error('Import a match first.');
-      const selected = $('#mvp-select').value;
       const result = await api('publish', { method: 'POST', body: JSON.stringify({
-        draftId: draft.draftId, fixtureId: $('#fixture-select').value, radiantTeam: $('#radiant-select').value,
-        mvpSlot: selected === '' ? null : Number(selected), replace: $('#replace-result').checked
+        ...selectedResult(), replace: $('#replace-result').checked
       }) });
       $('#preview-panel').hidden = true; draft = null; await loadState();
       status('Published match #' + result.result.matchId + '. The public Matches page now has the winner, MVP, scoreboard and items.', 'success');

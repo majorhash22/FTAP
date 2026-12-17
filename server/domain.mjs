@@ -78,7 +78,7 @@ export function normalizeMatch(raw, expectedId, constants = {}, bindings = []) {
     return {
       slot: player.player_slot, side: player.player_slot < 128 ? 'radiant' : 'dire', accountId: id,
       name: text(mapped?.name || player.personaname || player.name || 'Anonymous player').slice(0, 80),
-      rosterTeam: mapped?.team || null,
+      rosterTeam: mapped?.team || null, rosterKey: mapped?.key || null,
       hero: { id: player.hero_id, name: text(hero?.localized_name || 'Hero ' + player.hero_id), image: icon('heroes', heroKey) },
       stats, items: Array.from({ length: 6 }, (_, i) => item(player['item_' + i])),
       backpack: Array.from({ length: 3 }, (_, i) => item(player['backpack_' + i])),
@@ -140,6 +140,18 @@ export function publishResult(game, body, tournament) {
     mvp = { slot: selected.slot, name: selected.name, source: 'admin-selected' };
   }
   mvp.team = players.find(p => p.slot === mvp.slot).team;
+  const participant = players.find(p => p.slot === mvp.slot);
+  const explicitIdentity = body.mvpRosterKey !== undefined && body.mvpRosterKey !== null;
+  if (explicitIdentity) requireValue(typeof body.mvpRosterKey === 'string' && body.mvpRosterKey.length > 0, 'Select a valid roster identity.');
+  if (!explicitIdentity) requireValue(!participant.rosterTeam || participant.rosterTeam === mvp.team,
+    'The saved account mapping conflicts with the fixture sides. Correct the sides or explicitly confirm the roster identity.');
+  const rosterKey = explicitIdentity ? body.mvpRosterKey : participant.rosterKey;
+  if (rosterKey) {
+    const identity = tournament.teams.find(team => team.id === mvp.team)?.players.find(player => player.key === rosterKey);
+    requireValue(identity, 'Select a roster player from the MVP participant\'s team.');
+    mvp = { ...mvp, name: identity.name, rosterKey: identity.key,
+      identitySource: identity.key === participant.rosterKey ? 'account' : 'admin-confirmed' };
+  }
   return { ...game, players, fixtureId: fixture.id, radiantTeam: body.radiantTeam, direTeam,
     winner: game.radiantWin ? body.radiantTeam : direTeam, mvp, complete: true };
 }

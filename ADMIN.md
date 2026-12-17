@@ -33,6 +33,20 @@ Published results include winner and MVP panels, start time, duration, side scor
 
 ## MVP definition
 
+### Team-themed MVP card
+
+After fetching a completed match, confirm the fixture and Radiant team, then review **MVP roster player / photo**. A saved Dota account ID automatically selects the corresponding roster identity. For hidden or unmapped accounts, explicitly choose the player from the selected participant's fixture team. Changing the participant, fixture or sides resets that choice. Conflicting account/team mappings require correction or an explicit valid roster choice.
+
+Select **Generate MVP card** to preview a 1080 × 1350 image, then **Download PNG**. Generating or downloading a card does not publish the result. The card uses the DOTA MOTO heading and includes the roster photo and IGN, team logo and existing team palette, hero, K/D/A, GPM, XPM, final six inventory items and neutral item, opponent, score, duration, fixture, match ID and PHT match date. Identity selection changes presentation only; statistics and items always come from the selected imported participant.
+
+Publishing saves the card snapshot with the result. **View MVP card** beside a published result reopens it after refreshing or signing in again. Older results without a saved identity/card continue to display their match results; import that game again and explicitly replace the result if a saved card is needed.
+
+Roster photos and logos are read from `index.html` when the server starts. Hero and item images are fetched through an authenticated, allowlisted backend image route and cached for a day so PNG exports can include them safely. Missing photos fall back to initials; unavailable hero/item images retain their names. Missing statistics are shown as an em dash. These fallbacks are called out beside the preview.
+
+The admin portal must be opened on the Node/Railway backend, where admin credentials are configured. These MVP changes use the existing database and require no new environment variables, external packages or additional service. Deploy the updated server and static files together. The live Railway service still needs `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` configured for sign-in, following the setup instructions above; keep their values private.
+
+### Scoring
+
 The automatic award is labeled **FTAP calculated MVP**. It is not Valve's in-game MVP or a STRATZ award.
 
 Candidates are the five players on the winning side. Each metric is normalized within that side using its minimum and maximum. Equal values receive 0.5. The weighted score uses:
@@ -98,4 +112,6 @@ npm test
 
 Match tests cover authentication, CSRF/origin checks, session expiry, login throttling, invalid/incomplete matches, account mapping, auto-matching, MVP selection, duplicate IDs, explicit replacement, unpublishing, persistence, protected files, provider caching/failures and safe rendering.
 
-The deterministic tests use a mocked provider. A live HTTP check also signed in, imported a recent public OpenDota game, published its winner/MVP/items, read the public result, unpublished it and signed out, using only an isolated temporary QA database. Interactive credential setup was verified in a separate temporary folder. The browser preview tool failed before navigation, so live browser layout and physical touch interaction remain unverified. Custom-lobby coverage and production deployment require the owner's hosting configuration and representative match IDs.
+The deterministic tests use a mocked provider. A live HTTP check also signed in, imported a recent public OpenDota game, published its winner/MVP/items, read the public result, unpublished it and signed out, using only an isolated temporary QA database. Interactive credential setup was verified in a separate temporary folder.
+
+MVP card browser checks used headless Chrome against an isolated in-memory database and simulated match data, with real Steam hero/item images. They covered automatic/manual identity, participant changes, all six team themes, PNG downloads, saved-card reopening, unavailable images, missing statistics, long names and layouts from 320px to 1440px. Exported PNGs were inspected at 1080 × 1350. The connected browser could not attach; physical touch interaction remains unverified. Custom-lobby coverage and production deployment require the owner's hosting configuration and representative match IDs.

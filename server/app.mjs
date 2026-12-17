@@ -5,6 +5,7 @@ import { openStore } from './store.mjs';
 import { digest, newSession, sessionToken, verifyPassword } from './auth.mjs';
 import { createOpenDota } from './opendota.mjs';
 import { loadCheckinTournament, checkinState, confirmCheckin } from './checkin.mjs';
+import { loadMvpRoster, createMvpCard } from './mvp-card.mjs';
 
 export function createApplication(config) {
   const root = path.resolve(config.root);
@@ -13,14 +14,14 @@ export function createApplication(config) {
   const store = config.store || openStore(config.database || path.join(root, '.data/ftap.sqlite'));
   // Restarting or rotating credentials revokes existing admin sessions.
   store.db.exec('DELETE FROM sessions');
-  const tournament = loadTournament(root);
+  const tournament = loadMvpRoster(root, loadTournament(root));
   const checkinTournament = loadCheckinTournament(root);
   const clock = config.clock || Date.now;
   const provider = config.provider || createOpenDota({ store, apiKey: config.apiKey || '', fetcher: config.fetcher, clock });
   const attempts = new Map();
   const rootFiles = new Set(['index.html', 'styles.css', 'app.js', 'community.js', 'teams.css',
     'matches.css', 'matches.js', 'match-data.js', 'match-data.css', 'trophy.js', 'trophy.css',
-    'checkin.css', 'checkin.js', 'checkin-data.js']);
+    'checkin.css', 'checkin.js', 'checkin-data.js', 'mvp-card.js', 'mvp-card.css']);
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
   function json(value, status = 200, extra = {}) {
@@ -89,6 +90,41 @@ export function createApplication(config) {
     }
     requireValue(route.startsWith('/api/admin/'), 'API route not found.', 404);
     const current = session(request);
+    if (request.method === 'GET' && route === '/api/admin/card-image') {
+      const asset = url.searchParams.get('asset') || '';
+      requireValue(/^(heroes|items)\/[a-z0-9_]+\.png$/.test(asset), 'Invalid card image asset.');
+      limit('card-image:' + clientIp, 120, 60000);
+      const key = 'card-image:' + asset;
+      let cached = store.getCache(key, clock());
+      if (!cached) {
+        let upstream;
+        try { upstream = await (config.fetcher || fetch)('https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/' + asset,
+          { redirect: 'error', signal: AbortSignal.timeout(10000) }); }
+        catch { throw new AppError(502, 'The card image is temporarily unavailable.'); }
+        requireValue(upstream.ok && upstream.headers.get('content-type')?.split(';')[0] === 'image/png', 'The card image is unavailable.', 502);
+        requireValue(Number(upstream.headers.get('content-length') || 0) <= 1048576, 'The card image is too large.', 502);
+        const reader = upstream.body?.getReader();
+        requireValue(reader, 'The card image is unavailable.', 502);
+        const chunks = []; let size = 0;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            size += value.byteLength;
+            if (size > 1048576) { await reader.cancel(); throw new AppError(502, 'The card image is too large.'); }
+            chunks.push(Buffer.from(value));
+          }
+        } catch (error) {
+          if (error instanceof AppError) throw error;
+          throw new AppError(502, 'The card image is temporarily unavailable.');
+        } finally { reader.releaseLock(); }
+        const bytes = Buffer.concat(chunks, size);
+        requireValue(bytes.length <= 1048576 && bytes.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])), 'Invalid card image.', 502);
+        cached = { data: bytes.toString('base64') };
+        store.cache(key, cached, clock() + 86400000);
+      }
+      return new Response(Buffer.from(cached.data, 'base64'), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400' } });
+    }
     if (request.method === 'GET' && route === '/api/admin/session') return json({ csrf: current.csrf, username: config.username || 'admin' });
     if (!['GET', 'HEAD'].includes(request.method)) csrf(request, current);
     if (request.method === 'POST' && route === '/api/admin/logout') {
@@ -96,7 +132,7 @@ export function createApplication(config) {
       return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
     }
     if (request.method === 'GET' && route === '/api/admin/state') {
-      const published = Object.values(store.results()).map(({ fixtureId, matchId, winner, mvp, updatedAt }) => ({ fixtureId, matchId, winner, mvp, updatedAt }));
+      const published = Object.values(store.results()).map(({ fixtureId, matchId, winner, mvp, mvpCard, updatedAt }) => ({ fixtureId, matchId, winner, mvp, mvpCard, updatedAt }));
       return json({ tournament, bindings: store.bindings(tournament), published });
     }
     if (request.method === 'PUT' && route === '/api/admin/roster') {
@@ -129,11 +165,18 @@ export function createApplication(config) {
       const data = await body(request);
       return json(await provider.parse(matchId(data.matchId)));
     }
+    if (request.method === 'POST' && route === '/api/admin/mvp-card') {
+      const data = await body(request);
+      requireValue(typeof data.draftId === 'string', 'Import a match before generating a card.');
+      const game = store.getDraft(data.draftId, clock());
+      return json({ card: createMvpCard(publishResult(game, data, tournament), tournament) });
+    }
     if (request.method === 'POST' && route === '/api/admin/publish') {
       const data = await body(request);
       requireValue(typeof data.draftId === 'string', 'Import a match before publishing.');
       const game = store.getDraft(data.draftId, clock());
       const result = publishResult(game, data, tournament);
+      if (result.mvp.rosterKey) result.mvpCard = createMvpCard(result, tournament);
       store.publish(result, data.replace === true, clock());
       return json({ result: { ...result, updatedAt: clock() } });
     }
