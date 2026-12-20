@@ -3,7 +3,9 @@
   // Preserve links shared before the trophy moved to its own page.
   function redirectTrophy() {
     if (location.hash !== '#trophy') return false;
-    location.replace('aegis.html');
+    const viewer = new URL(document.querySelector('#aegis-link').href);
+    viewer.search = location.search;
+    location.replace(viewer.href);
     return true;
   }
   if (redirectTrophy()) return;

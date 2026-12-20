@@ -1,6 +1,6 @@
 # FTAP — Full-Time Adulting, Part-Time Gaming
 
-Choose **Trophy** to open the [Aegis viewer](aegis.html) in its own full-window page. See [TROPHY.md](TROPHY.md) for fullscreen controls, engraving edits, local assets and tests.
+Choose **Trophy** to open the [Aegis viewer](aegis/) in its own full-window page. See [TROPHY.md](TROPHY.md) for fullscreen controls, engraving edits, local assets and tests.
 
 The API-backed match portal is documented in [ADMIN.md](ADMIN.md). Run `npm run setup:admin` and `npm start` on Node.js 24+ for admin sign-in, saved match imports and the results API. Static hosting alone continues to show the site but cannot run this backend.
 
@@ -8,13 +8,19 @@ Tournament attendance is documented in [CHECKIN.md](CHECKIN.md). The `/checkin/`
 
 For Railway deployment alongside the existing GitHub Pages website, follow [RAILWAY.md](RAILWAY.md).
 
+## Page links
+
+Use directory URLs for the homepage, Trophy, check-in and admin. Relative links keep the site working under the GitHub Pages project path and at the Railway site root. For example, the GitHub Pages trophy is at [`/FTAP/aegis/`](https://majorhash22.github.io/FTAP/aegis/) and the Railway trophy is at [`/aegis/`](https://ftap-production.up.railway.app/aegis/).
+
+The server redirects old filenames to their directory URLs. On static hosting, `routes.js` cleans up incoming bookmarks and keeps query strings and section links intact. When opening the site from disk, it resolves directory links to the local index files.
+
 ## Image optimization
 
 The site serves WebP copies from `assets/optimized/`. The complete optimized image set, including mobile hero and trophy preview variants, is 7.38 MB versus 98.02 MB of original artwork (92.5% fewer image bytes). Originals remain available in `assets/` for future edits. Portraits and backgrounds use high-quality compression; full-resolution trophy textures retain identical pixels and transparent edges.
 
 All 32 supplied player photos, including retained former-roster assets, use WebP at up to 640 pixels wide and quality 82, about 23–70 KB per photo. Default portraits use 600 × 800 WebP at quality 84. These sizes cover the player cards at twice their display resolution. All player cards use lazy loading and asynchronous image decoding. The 28 individual photo files used by the roster total about 1.04 MB. The optimizer applies these settings to future player photos too.
 
-The hero uses a smaller responsive image on phones, with matching preload settings to avoid a duplicate download. Other images decode asynchronously, and images inside closed dialogs load lazily. Only `aegis.html` loads the trophy textures and 3D library. HTTP pages never download the embedded direct-file texture script.
+The hero uses a smaller responsive image on phones, with matching preload settings to avoid a duplicate download. Other images decode asynchronously, and images inside closed dialogs load lazily. Only `aegis/` loads the trophy textures and 3D library. HTTP pages never download the embedded direct-file texture script.
 
 To regenerate copies after editing original images, install `sharp` in your development tooling and run `node tools/optimize-images.cjs`. An optional second argument accepts the absolute path to that package. This is a maintenance command; the website still needs no installation or build step. If the original trophy artwork changes, run `node tools/build-aegis-art.cjs` before the image optimizer. `assets/optimized/manifest.json` records source hashes, dimensions, and output sizes. Commit the optimized folder and regenerated embedded textures together with any reference changes.
 
@@ -28,7 +34,7 @@ The extracted FTAP-Website folder is the complete website. To put it on static h
 
 ## Tournament groups
 
-Select **Groups** in the homepage navigation or open `index.html#groups`. Each team links to its roster. Old `/matches/` bookmarks forward to the groups section.
+Select **Groups** in the homepage navigation or open `./#groups`. Each team links to its roster. Old `/matches/` bookmarks forward to the groups section.
 
 | Group 1 | Group 2 |
 | --- | --- |
@@ -71,7 +77,9 @@ FTAP-Website/
   styles.css       Layout, colors, typography, animation, mobile styles
   app.js           Content rendering, dialogs, profiles, gallery, applications
   community.js     Your editable content and Discord invite
-  aegis.html       Standalone championship Aegis viewer
+  aegis/           Standalone championship Aegis viewer
+  aegis.html       Redirect for old trophy bookmarks
+  routes.js        Clean page URLs and direct-file navigation
   trophy.js        Procedural 3D trophy, engraving and viewer controls
   trophy.css       Full-window and fullscreen viewer layout
   assets/
