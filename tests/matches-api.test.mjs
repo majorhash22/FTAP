@@ -213,6 +213,30 @@ test('saves account mappings, rejects duplicate accounts, and infers the correct
   const game = { ...imported.game, players: imported.game.players.map((p, i) => ({ ...p, rosterTeam: i < 2 ? 'wraith' : null })) };
   assert.equal(inferFixture(game, state.tournament), null);
 });
+test('public groups link to the correct rosters and legacy match URLs lead to groups', async t => {
+  const { app, call } = fixture(t);
+  const page = await (await call('/')).response.text();
+  assert.match(page, /href="#groups">Groups<\/a>/);
+  assert.doesNotMatch(page, /href="matches\/|round-robin|checkin\.js/i);
+  const groups = [...page.matchAll(/<h3 id="group-\d">(Group \d)<\/h3>\s*<ul>([\s\S]*?)<\/ul>/g)];
+  const rosters = new Map([...page.matchAll(/<article class="team-slide [^"]+" id="([^"]+)"[^>]*>[\s\S]*?<h3>([^<]+)<\/h3>/g)]
+    .map(([, id, name]) => [id, name]));
+  assert.deepEqual(groups.map(([, title, list]) => {
+    const teams = [...list.matchAll(/href="#([^"]+)"><img[^>]+>([^<]+)/g)].map(([, id, name]) => {
+      assert.equal(rosters.get(id), name);
+      return name;
+    });
+    return [title, ...teams];
+  }), [
+    ['Group 1', 'Apex', 'Kneegrow', 'Kat and Friends'],
+    ['Group 2', 'Team Baddiengan', 'Scourge', 'Team Wraith']
+  ]);
+  const legacy = await (await call('/matches/')).response.text();
+  assert.match(legacy, /http-equiv="refresh" content="0; url=\.\.\/index\.html#groups"/);
+  assert.doesNotMatch(legacy, /<details|matches\.js/);
+  assert.equal(new Set(app.tournament.fixtures.map(f => f.id)).size, 15);
+  assert.equal(app.tournament.teams.flatMap(team => team.players).length, 35);
+});
 test('blocks server code, environment files, database paths, traversal, and unknown write routes', async t => {
   const app = fixture(t);
   for (const route of ['/server/app.mjs', '/.env', '/.env.example', '/.git/config', '/.data/ftap.sqlite', '/assets/%2e%2e/server/app.mjs', '/tools/setup-admin.mjs']) {
