@@ -19,7 +19,7 @@ export function createApplication(config) {
   const clock = config.clock || Date.now;
   const provider = config.provider || createOpenDota({ store, apiKey: config.apiKey || '', fetcher: config.fetcher, clock });
   const attempts = new Map();
-  const rootFiles = new Set(['index.html', 'aegis.html', 'styles.css', 'app.js', 'community.js', 'teams.css',
+  const rootFiles = new Set(['index.html', 'routes.js', 'styles.css', 'app.js', 'community.js', 'teams.css',
     'matches.css', 'matches.js', 'match-data.js', 'match-data.css', 'trophy.js', 'trophy.css',
     'checkin.css', 'checkin.js', 'checkin-data.js', 'mvp-card.js', 'mvp-card.css']);
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -188,17 +188,25 @@ export function createApplication(config) {
     }
     throw new AppError(404, 'API route not found.');
   }
+  const pageDirectories = ['aegis', 'admin', 'checkin', 'matches'];
+  const pageRedirects = new Map([['index.html', '/'], ['aegis.html', '/aegis/']]);
+  for (const page of pageDirectories) {
+    pageRedirects.set(page, '/' + page + '/');
+    pageRedirects.set(page + '/index.html', '/' + page + '/');
+  }
   function allowed(relative) {
     return !relative.split(/[\\/]/).some(part => part.startsWith('.')) &&
-      (rootFiles.has(relative) || /^(assets|admin|matches|checkin)[\\/]/.test(relative));
+      (rootFiles.has(relative) || /^aegis[\\/]index\.html$/.test(relative) || /^(assets|admin|matches|checkin)[\\/]/.test(relative));
   }
   async function staticFile(request) {
     requireValue(['GET', 'HEAD'].includes(request.method), 'Method not allowed.', 405);
+    const url = new URL(request.url);
     let pathname;
-    try { pathname = decodeURIComponent(new URL(request.url).pathname); } catch { throw new AppError(400, 'Invalid URL.'); }
+    try { pathname = decodeURIComponent(url.pathname); } catch { throw new AppError(400, 'Invalid URL.'); }
     let relative = pathname.replace(/^\/+/, '');
+    const destination = pageRedirects.get(relative);
+    if (destination) return new Response(null, { status: 308, headers: { Location: destination + url.search } });
     if (!relative || relative.endsWith('/')) relative += 'index.html';
-    if (['matches', 'admin', 'checkin'].includes(relative)) return new Response(null, { status: 308, headers: { Location: origin + '/' + relative + '/' } });
     requireValue(allowed(relative), 'Not found.', 404);
     const filename = path.resolve(root, relative);
     requireValue(filename.startsWith(root + path.sep), 'Not found.', 404);
