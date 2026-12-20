@@ -1,9 +1,6 @@
 (() => {
   'use strict';
   const config = window.FTAP_CONFIG || {};
-  if (window.location.protocol === 'file:') {
-    document.querySelectorAll('a[href="matches/"]').forEach(link => { link.href = 'matches/index.html'; });
-  }
   const $ = (selector) => document.querySelector(selector);
   const list = (value) => Array.isArray(value) ? value : [];
   const node = (tag, className, text) => {
@@ -246,7 +243,25 @@
       teamsCarousel.querySelector('.team-carousel-position').textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')} · ${tabs[current].textContent.trim()}`;
     }
     teamsCarousel.classList.add('is-ready');
-    showTeam(0);
+    // Make a linked lineup visible before the browser scrolls to its fragment.
+    function linkedTeam(hash) {
+      return slides.findIndex(slide => '#' + slide.id === hash);
+    }
+    showTeam(Math.max(0, linkedTeam(location.hash)));
+    document.querySelectorAll('#groups .group-team').forEach(link => {
+      link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const index = linkedTeam(link.hash);
+        if (index >= 0) showTeam(index);
+      });
+    });
+    window.addEventListener('hashchange', () => {
+      const index = linkedTeam(location.hash);
+      if (index >= 0 && slides[index].hidden) {
+        showTeam(index);
+        slides[index].scrollIntoView();
+      }
+    });
     tabs.forEach((tab, i) => tab.addEventListener('click', () => showTeam(i)));
     teamsCarousel.querySelector('[data-team-previous]').addEventListener('click', () => showTeam(current - 1));
     teamsCarousel.querySelector('[data-team-next]').addEventListener('click', () => showTeam(current + 1));

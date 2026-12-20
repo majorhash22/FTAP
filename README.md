@@ -2,7 +2,7 @@
 
 The interactive trophy room is documented in [TROPHY.md](TROPHY.md), including controls, engraving edits, local assets, tests, and verification limits.
 
-The API-backed match portal is documented in [ADMIN.md](ADMIN.md). Run `npm run setup:admin` and `npm start` on Node.js 24+ for admin sign-in, saved match imports and public scoreboards. Static hosting alone continues to show the site but cannot run this backend.
+The API-backed match portal is documented in [ADMIN.md](ADMIN.md). Run `npm run setup:admin` and `npm start` on Node.js 24+ for admin sign-in, saved match imports and the results API. Static hosting alone continues to show the site but cannot run this backend.
 
 Tournament attendance is documented in [CHECKIN.md](CHECKIN.md). The `/checkin/` masterlist groups all 35 players by team and supports search, status filters and individual private-signature confirmations. Run `npm run setup:checkin` to create the private organizer signature list. The deadline is December 22, 2026 at 11:59 PM Philippine time. Shared confirmations require the Node backend and its persistent database.
 
@@ -26,26 +26,17 @@ Extract the entire ZIP first. Open `index.html` in a modern browser. No installa
 
 The extracted FTAP-Website folder is the complete website. To put it on static hosting later, upload its website files with `index.html` at the hosting root.
 
-## Round-robin matches
+## Tournament groups
 
-Open `/matches` on your local or static server, or open `matches/index.html` directly. The main navigation and the tournament roster link to this page. It contains all 15 unique pairings for the six teams, arranged into five rounds with three matches each. Each team plays once per round. Match order and times remain unconfirmed.
+Select **Groups** in the homepage navigation or open `index.html#groups`. Each team links to its roster. Old `/matches/` bookmarks forward to the groups section.
 
-Expand a round, then a match to reveal its winner and MVP. Team filters show each team's five fixtures. Expand all and Collapse all control the rounds and match details. Native disclosures work with a keyboard and without JavaScript; filtering and configured results need JavaScript.
+| Group 1 | Group 2 |
+| --- | --- |
+| Apex | Team Baddiengan |
+| Kneegrow | Scourge |
+| Kat and Friends | Team Wraith |
 
-Use `/admin/` on the Node server to import and publish completed games. For a static/offline fallback, results can still be added to `matchResults` in `community.js`. Match IDs appear beside the fixtures: `R1 · M1` corresponds to `r1-m1`. The following illustrates the fallback format only; no sample results are published:
-
-```js
-matchResults: {
-  'r1-m1': {
-    winner: 'wraith',
-    mvp: { name: 'Player display name', team: 'wraith' }
-  }
-},
-```
-
-Team IDs are `wraith`, `kneegrow`, `kat-and-friends`, `apex`, `baddiengan`, and `scourge`. Winner and MVP team IDs must belong to that fixture. Results remain pending until supplied and never change from the date alone. Published database results are authoritative when the backend is reachable; otherwise the page shows the static fallback and an availability message.
-
-The homepage roster palettes and controls keep their original styling in `styles.css`. Matches-specific palettes live in `teams.css`, used by match banners, team filter buttons, and confirmed winner/MVP panels. Each match banner has a pale logo plate, two diagonal ribbons in the team's colors, and its name on the team background. Opposing banners are mirrored, and the pair stacks vertically on phones. Page-specific layout and interaction code are in `matches.css` and `matches.js`. This remains a buildless static site.
+Group membership and order are defined in the two lists under `#groups` in `index.html`. Keep each team link pointed at the matching roster slide. The existing fixture IDs in `server/domain.mjs` preserve saved results and admin imports independently of the public groups.
 
 ## Make it yours
 

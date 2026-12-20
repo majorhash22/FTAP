@@ -8,10 +8,10 @@
   <title>FTAP | Full-Time Adulting, Part-Time Gaming</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preload" as="image" href="assets/optimized/gamingbg.webp" imagesrcset="assets/optimized/gamingbg-960.webp 960w, assets/optimized/gamingbg.webp 1672w" imagesizes="100vw" fetchpriority="high">
-  <link rel="stylesheet" href="styles.css?v=reserve-cards-1">
+  <link rel="stylesheet" href="styles.css?v=groups-1">
   <link rel="stylesheet" href="trophy.css">
   <script defer src="community.js?v=optimized-1"></script>
-  <script defer src="app.js?v=roster-theme-restore-1"></script>
+  <script defer src="app.js?v=groups-1"></script>
   <script defer src="trophy.js?v=optimized-1"></script>
 </head>
 <body>
@@ -21,7 +21,7 @@
       <a class="brand" href="#home" aria-label="FTAP home"><span class="brand-name"><span class="brand-ft">FT</span><span class="brand-ap">AP</span></span></a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="menu-lines" aria-hidden="true"></span><span class="menu-label">Menu</span></button>
       <nav id="site-nav" class="site-nav" aria-label="Main navigation">
-        <a href="#community">Community</a><a href="#events">Events</a><a href="matches/">Matches</a><a href="#trophy">Trophy</a><a href="#gallery">Gallery</a><a href="#rules">Rules</a>
+        <a href="#community">Community</a><a href="#events">Events</a><a href="#groups">Groups</a><a href="#trophy">Trophy</a><a href="#gallery">Gallery</a><a href="#rules">Rules</a>
         <button class="button button-outline nav-join" type="button" data-join>Join Discord</button>
       </nav>
     </div>
@@ -60,7 +60,7 @@
     </section>
 
     <section class="events-section section container" id="events" aria-labelledby="events-title">
-      <div class="events-intro reveal"><p class="section-label red-label">Gaming Events</p><h2 id="events-title">Sali ka, wag kang KJ. Pariticapate ka din konti, babaho yan.</h2><p>Our annual year-end Dota 2 tournament brings everyone together on <strong>December 26–27, 2026.</strong> Yearly balagbagan to pre! Meet the teams below and head to Discord for match details.</p><button class="button button-outline" type="button" data-join>Open Discord</button></div>
+      <div class="events-intro reveal"><p class="section-label red-label">Gaming Events</p><h2 id="events-title">Sali ka, wag kang KJ. Pariticapate ka din konti, babaho yan.</h2><p>Our annual year-end Dota 2 tournament brings everyone together on <strong>December 26–27, 2026.</strong> Yearly balagbagan to pre! Meet the teams and see the tournament groups below.</p><button class="button button-outline" type="button" data-join>Open Discord</button></div>
       <div class="events-feature reveal">
         <section class="event-carousel" id="event-carousel" aria-label="Year-End Civil War highlights" aria-roledescription="carousel" tabindex="0">
           <div class="event-slides">
@@ -284,7 +284,30 @@
           </article>
           </div>
         </section>
-        <p class="teams-closing reveal"><a class="button button-outline" href="matches/">View round-robin matches <span aria-hidden="true">&nbsp;→</span></a></p>
+        <section class="tournament-groups" id="groups" aria-labelledby="groups-title">
+          <header class="groups-heading">
+            <p class="section-label red-label">Year-End Civil War · Dota 2</p>
+            <h2 id="groups-title">Tournament groups</h2>
+          </header>
+          <div class="groups-grid reveal">
+            <section aria-labelledby="group-1">
+              <h3 id="group-1">Group 1</h3>
+              <ul>
+                <li><a class="group-team team-apex" href="#team-d-slide"><img src="assets/optimized/teams/apex/apex.webp" alt="" loading="lazy" width="64" height="64">Apex<span class="visually-hidden"> roster</span></a></li>
+                <li><a class="group-team team-kneegrow" href="#team-b-slide"><img src="assets/optimized/teams/kneegrow/kneegrow.webp" alt="" loading="lazy" width="64" height="64">Kneegrow<span class="visually-hidden"> roster</span></a></li>
+                <li><a class="group-team team-kat-and-friends" href="#team-c-slide"><img src="assets/optimized/teams/kat-and-friends/kat-and-friends.webp" alt="" loading="lazy" width="64" height="64">Kat and Friends<span class="visually-hidden"> roster</span></a></li>
+              </ul>
+            </section>
+            <section aria-labelledby="group-2">
+              <h3 id="group-2">Group 2</h3>
+              <ul>
+                <li><a class="group-team team-baddiengan" href="#team-e-slide"><img src="assets/optimized/teams/team-baddiengan/team-baddiengan.webp" alt="" loading="lazy" width="64" height="64">Team Baddiengan<span class="visually-hidden"> roster</span></a></li>
+                <li><a class="group-team team-scourge" href="#team-f-slide"><img src="assets/optimized/teams/scourge/scourge.webp" alt="" loading="lazy" width="64" height="64">Scourge<span class="visually-hidden"> roster</span></a></li>
+                <li><a class="group-team team-wraith" href="#team-a-slide"><img src="assets/optimized/teams/team-wraith/team-wraith.webp" alt="" loading="lazy" width="64" height="64">Team Wraith<span class="visually-hidden"> roster</span></a></li>
+              </ul>
+            </section>
+          </div>
+        </section>
       </div>
     </section>
 

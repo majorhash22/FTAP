@@ -13,7 +13,7 @@ npm start
 
 Setup prompts for an admin username and a password of at least 14 characters. Password input is hidden. Only a salted scrypt hash is saved in .env; neither .env nor the database is committed to Git.
 
-Open http://127.0.0.1:3000/admin/ and sign in. Public matches are at http://127.0.0.1:3000/matches/.
+Open http://127.0.0.1:3000/admin/ and sign in. The public groups are at http://127.0.0.1:3000/#groups.
 
 Use the same hostname and port as PUBLIC_ORIGIN. The default is 127.0.0.1, rather than localhost, so session and request-origin validation are predictable.
 
@@ -23,7 +23,7 @@ Use the same hostname and port as PUBLIC_ORIGIN. The default is 127.0.0.1, rathe
 2. Enter a completed Dota match ID and select **Fetch match**.
 3. When at least three known players on each side identify different roster teams, the portal selects their fixture and sides automatically. Otherwise, select the fixture and the team that played Radiant; Dire is its opponent.
 4. Review the API-reported winner, suggested MVP, heroes, final inventory, backpack, neutral item, and player statistics.
-5. Select **Publish result**. The public page loads the saved result on its next visit or refresh. Subsequent results require no code edit or Git push.
+5. Select **Publish result**. The saved result is available through `/api/results`. The homepage shows the tournament groups only.
 
 Each existing round-robin fixture represents **one completed 5v5 game**. Multi-game BO2/BO3 aggregation is not included; this follows the current one-game fixture model.
 
@@ -92,7 +92,7 @@ Use one service instance with its SQLite volume. Ephemeral serverless filesystem
 
 The Docker image runs as the non-root node user. Git metadata, environment files and local databases are excluded. Mount a persistent volume at /app/.data and supply the production variables above.
 
-To keep a separate static frontend, set matchApiBaseUrl in community.js to the backend's HTTPS origin. Public results permit cross-origin reads. **Admin sign-in** then links to the backend, where login and writes run on its own origin. Never put passwords or API keys in community.js.
+To keep a separate static frontend, set matchApiBaseUrl in community.js to the backend's HTTPS origin. Public results permit cross-origin reads. Open `/admin/` directly on the backend for sign-in and updates. Never put passwords or API keys in community.js.
 
 The server exposes an explicit list of public files. Environment files, server source, tooling, Git metadata and database paths are not served.
 

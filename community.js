@@ -10,11 +10,7 @@ window.FTAP_CONFIG = {
   // static frontend, set the backend's HTTPS origin, e.g. https://ftap-api.example.com/.
   // API keys and admin passwords belong only in server environment variables.
   matchApiBaseUrl: 'https://ftap-production.up.railway.app/',
-  // Results on /matches. Keys are the match IDs printed beside each fixture.
-  // Team IDs: wraith, kneegrow, kat-and-friends, apex, baddiengan, scourge.
-  // Add confirmed results here, for example:
-  // 'r1-m1': { winner: 'wraith', mvp: { name: 'Kobe', team: 'wraith' } }
-  // Omit winner or mvp until confirmed. No result is assumed from the date.
+  // Retained for older clients. The homepage lists tournament groups.
   matchResults: {},
   announcements: [
     {
