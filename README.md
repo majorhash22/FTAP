@@ -1,6 +1,6 @@
 # FTAP — Full-Time Adulting, Part-Time Gaming
 
-The interactive trophy room is documented in [TROPHY.md](TROPHY.md), including controls, engraving edits, local assets, tests, and verification limits.
+Choose **Trophy** to open the [Aegis viewer](aegis.html) in its own full-window page. See [TROPHY.md](TROPHY.md) for fullscreen controls, engraving edits, local assets and tests.
 
 The API-backed match portal is documented in [ADMIN.md](ADMIN.md). Run `npm run setup:admin` and `npm start` on Node.js 24+ for admin sign-in, saved match imports and the results API. Static hosting alone continues to show the site but cannot run this backend.
 
@@ -14,11 +14,11 @@ The site serves WebP copies from `assets/optimized/`. The complete optimized ima
 
 All 32 supplied player photos, including retained former-roster assets, use WebP at up to 640 pixels wide and quality 82, about 23–70 KB per photo. Default portraits use 600 × 800 WebP at quality 84. These sizes cover the player cards at twice their display resolution. All player cards use lazy loading and asynchronous image decoding. The 28 individual photo files used by the roster total about 1.04 MB. The optimizer applies these settings to future player photos too.
 
-The hero uses a smaller responsive image on phones, with matching preload settings to avoid a duplicate download. Other images decode asynchronously, and images inside closed dialogs load lazily. Full trophy textures and the 3D library load when the trophy approaches the screen or the viewer opens. HTTP pages never download the embedded direct-file texture script.
+The hero uses a smaller responsive image on phones, with matching preload settings to avoid a duplicate download. Other images decode asynchronously, and images inside closed dialogs load lazily. Only `aegis.html` loads the trophy textures and 3D library. HTTP pages never download the embedded direct-file texture script.
 
 To regenerate copies after editing original images, install `sharp` in your development tooling and run `node tools/optimize-images.cjs`. An optional second argument accepts the absolute path to that package. This is a maintenance command; the website still needs no installation or build step. If the original trophy artwork changes, run `node tools/build-aegis-art.cjs` before the image optimizer. `assets/optimized/manifest.json` records source hashes, dimensions, and output sizes. Commit the optimized folder and regenerated embedded textures together with any reference changes.
 
-Verification for this update: all nine Node trophy tests passed. Playwright Chromium checks passed at 1440, 390, and 320 pixels, including all six team tabs and their images, event switching, announcement and gallery dialogs, application generation, mobile navigation, and the live WebGL trophy controls. Direct `index.html` opening also initialized the WebGL trophy from embedded WebP textures. Network checks found no missing assets, runtime errors, original PNG/JPEG requests, or full trophy textures during initial loading. Desktop and phone screenshots were inspected. The software GPU produced ReadPixels performance warnings; other browsers, physical touch gestures, and production hosting were not tested. The image-byte reduction does not imply an equivalent reduction in total page load time.
+The original image optimization update passed all nine viewer tests available at the time. Playwright Chromium checks passed at 1440, 390, and 320 pixels, including all six team tabs and their images, event switching, announcement and gallery dialogs, application generation, mobile navigation, and the live WebGL trophy controls. Direct file opening also initialized the WebGL trophy from embedded WebP textures. Network checks found no missing assets, runtime errors, original PNG/JPEG requests, or full trophy textures during initial loading. Desktop and phone screenshots were inspected. The software GPU produced ReadPixels performance warnings; other browsers, physical touch gestures, and production hosting were not tested. The image-byte reduction does not imply an equivalent reduction in total page load time.
 
 ## Open the website
 
@@ -71,8 +71,9 @@ FTAP-Website/
   styles.css       Layout, colors, typography, animation, mobile styles
   app.js           Content rendering, dialogs, profiles, gallery, applications
   community.js     Your editable content and Discord invite
+  aegis.html       Standalone championship Aegis viewer
   trophy.js        Procedural 3D trophy, engraving and viewer controls
-  trophy.css       Trophy room and full-screen viewer layout
+  trophy.css       Full-window and fullscreen viewer layout
   assets/
     hero.png       Original cinematic FTAP artwork
     favicon.svg    Small FTAP favicon

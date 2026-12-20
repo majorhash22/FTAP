@@ -2,10 +2,9 @@
 (() => {
   'use strict';
   const section = document.querySelector('#trophy');
-  const dialog = document.querySelector('#trophy-dialog');
-  if (!section || !dialog) return;
-  const preview = document.querySelector('#trophy-preview-stage');
   const stage = document.querySelector('#trophy-stage');
+  if (!section || !stage) return;
+  const fullscreen = document.querySelector('#trophy-fullscreen');
   const flatImage = document.querySelector('#trophy-flat-image');
   const backImage = document.querySelector('#trophy-back-image');
   const imageModel = document.querySelector('#trophy-image-model');
@@ -17,27 +16,15 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
   const identity = {
-    team: clean(document.querySelector('.champions-copy h3')?.textContent) || 'Smoke Spammers',
-    year: clean(document.querySelector('.champions-year')?.textContent) || '2025',
-    players: [...document.querySelectorAll('.champions-roster li')].map(el => clean(el.textContent))
+    team: clean(document.querySelector('#trophy-team').textContent),
+    year: clean(document.querySelector('#trophy-year').textContent),
+    players: document.querySelector('#trophy-players').textContent.split(',').map(clean).filter(Boolean)
   };
-  if (!identity.players.length) identity.players = ['Bryan', 'Jayries', 'Jhim', 'Lloyd', 'Den'];
-  document.querySelectorAll('[data-trophy-team]').forEach(el => { el.textContent = identity.team; });
-  document.querySelectorAll('[data-trophy-year]').forEach(el => { el.textContent = identity.year; });
-  const rollCall = section.querySelector('[data-trophy-players]');
-  if (rollCall) rollCall.replaceChildren(...identity.players.map(name => {
-    const item = document.createElement('li');
-    item.textContent = name;
-    return item;
-  }));
-  document.querySelector('#trophy-accessible-engraving').textContent = 'Engraved: ' + identity.year + ', ' + identity.team + ', ' + identity.players.join(', ') + '.';
   stage.setAttribute('aria-label', 'Interactive ' + identity.team + ' championship trophy');
 
   let engine = null;
-  let initialization = null;
   let fallback = false;
   let artwork = null;
-  let lastFocus = null;
   let zoom = 1;
   let moveMode = false;
   const offset = { x: 0, y: 0 };
@@ -207,7 +194,7 @@
     let frontURL = new URL('assets/optimized/aegis-front-detailed.webp', baseURL).href;
     let backURL = new URL('assets/optimized/aegis-back-detailed.webp', baseURL).href;
     // File-origin images cannot be uploaded to WebGL in every browser.
-    // Embedded copies of the lossless WebP files support direct index.html opening.
+    // Embedded copies of the lossless WebP files support direct aegis.html opening.
     if (baseURL.protocol === 'file:') {
       await loadScript('assets/aegis-local-textures.js', () => !!window.FTAPAegisTextures);
       frontURL = window.FTAPAegisTextures.front;
@@ -215,72 +202,64 @@
     }
     const [front, back] = await Promise.all([loadImage(frontURL), loadImage(backURL)]);
     artwork = { shape: window.FTAPAegisShape, front, back, backSurface: paintEngraving(back), backBump: paintEngraving(back, true) };
-    const previewImage = preview.querySelector('img');
-    if (previewImage) previewImage.src = front.src;
     flatImage.src = front.src;
     backImage.src = backImageURL();
     return artwork;
   }
-  function mountEngine() {
-    if (!engine) return;
-    const target = dialog.open ? stage : preview;
-    target.append(engine.canvas);
-    preview.classList.add('is-ready');
-    stage.classList.add('is-ready');
-    engine.resize(target);
-  }
-  function ensureEngine() {
-    if (initialization) return initialization;
-    initialization = Promise.all([loadThree(), loadArtwork()]).then(([THREE, art]) => {
+  async function startViewer() {
+    try {
+      const [THREE, art] = await Promise.all([loadThree(), loadArtwork()]);
       engine = createEngine(THREE, art);
-      mountEngine();
+      stage.append(engine.canvas);
+      engine.resize(stage);
       engine.setView(selectedSide, false);
       pendingTurns.forEach(turn => engine.rotate(...turn));
-      pendingTurns = [];
       engine.setZoom(zoom);
       engine.setPan(offset.x, offset.y);
-      return engine;
-    }).catch(() => {
+      stage.classList.add('is-ready');
+    } catch {
+      engine = null;
       fallback = true;
-      pendingTurns = [];
       stage.classList.add('is-image-ready');
-      loading.textContent = 'Interactive image view';
       updateImagePose();
-      return null;
+    } finally {
+      pendingTurns = [];
+      loading.hidden = true;
+    }
+  }
+
+  if (document.fullscreenEnabled && section.requestFullscreen) {
+    fullscreen.hidden = false;
+    let idleTimer;
+    function revealControls() {
+      clearTimeout(idleTimer);
+      section.classList.remove('is-idle');
+      if (document.fullscreenElement === section) {
+        idleTimer = setTimeout(() => section.classList.add('is-idle'), 3000);
+      }
+    }
+    document.addEventListener('fullscreenchange', () => {
+      const active = document.fullscreenElement === section;
+      const label = active ? 'Exit fullscreen' : 'Enter fullscreen';
+      fullscreen.setAttribute('aria-label', label);
+      fullscreen.title = label;
+      revealControls();
     });
-    return initialization;
-  }
-  function openTrophy() {
-    if (dialog.open) return;
-    lastFocus = document.activeElement;
-    document.querySelectorAll('dialog[open]').forEach(item => item.close());
-    zoom = 1;
-    updateZoom();
-    dialog.showModal();
-    resizeImage();
-    setMoveMode(false);
-    stage.focus({ preventScroll: true });
-    if (engine) {
-      mountEngine();
-      engine.setZoom(1);
+    for (const event of ['pointermove', 'pointerdown', 'keydown', 'focusin', 'wheel']) {
+      section.addEventListener(event, () => {
+        if (document.fullscreenElement === section) revealControls();
+      });
     }
-    showSide('front', false);
-    if (!engine) ensureEngine();
+    fullscreen.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement === section) await document.exitFullscreen();
+        else await section.requestFullscreen();
+      } catch {
+        status.textContent = 'Fullscreen unavailable. You can still use the full-window viewer.';
+      }
+    });
   }
-  document.querySelectorAll('[data-trophy-open]').forEach(button => button.addEventListener('click', openTrophy));
-  dialog.addEventListener('close', () => {
-    pointers.clear();
-    pinchDistance = 0;
-    stage.classList.remove('is-dragging');
-    setMoveMode(false);
-    setZoom(1);
-    showSide('front', false);
-    if (engine) {
-      preview.append(engine.canvas);
-      engine.resize(preview);
-    }
-    if (lastFocus?.isConnected) lastFocus.focus({ preventScroll: true });
-  });
+
   viewButtons.forEach(button => button.addEventListener('click', () => showSide(button.dataset.trophyView)));
   document.querySelector('#trophy-reset').addEventListener('click', () => { setZoom(1); showSide('front'); setMoveMode(false); });
   moveButton.addEventListener('click', () => {
@@ -342,18 +321,17 @@
     }
   });
   const resizeObserver = new ResizeObserver(() => {
-    if (engine) engine.resize(dialog.open ? stage : preview);
-    if (dialog.open) { resizeImage(); setPan(offset.x, offset.y); }
+    if (engine) engine.resize(stage);
+    resizeImage();
+    setPan(offset.x, offset.y);
   });
-  resizeObserver.observe(preview);
   resizeObserver.observe(stage);
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); ensureEngine(); }
-    }, { rootMargin: '400px' });
-    observer.observe(preview);
-  } else ensureEngine();
+  document.querySelector('.viewer-footer').hidden = false;
+  loading.hidden = false;
+  resizeImage();
   updateZoom();
+  showSide('front', false);
+  startViewer();
 
   function createEngine(T, art) {
     const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });

@@ -1,5 +1,13 @@
 (() => {
   'use strict';
+  // Preserve links shared before the trophy moved to its own page.
+  function redirectTrophy() {
+    if (location.hash !== '#trophy') return false;
+    location.replace('aegis.html');
+    return true;
+  }
+  if (redirectTrophy()) return;
+  window.addEventListener('hashchange', redirectTrophy);
   const config = window.FTAP_CONFIG || {};
   const $ = (selector) => document.querySelector(selector);
   const list = (value) => Array.isArray(value) ? value : [];

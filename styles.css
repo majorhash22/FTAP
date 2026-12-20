@@ -120,6 +120,7 @@
 .champions-legend{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px}
 .champion-badge{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--champion-gold);font-size:9px;font-weight:600;line-height:1.7;letter-spacing:.05em;text-transform:uppercase;border:1px solid #d0b07755;padding:2px 6px}
 .champion-badge:before{content:'★';font-size:10px}
+.champions-title-year{color:#d0b077;font-size:11px;line-height:1.6;text-transform:uppercase;letter-spacing:.12em;margin-top:12px}
 .teams-carousel{min-width:0;touch-action:pan-y pinch-zoom}
 .teams-carousel:focus-visible{outline:2px solid var(--accent-bright);outline-offset:8px}
 /* Keep the expanded main navigation fitting between desktop and mobile layouts. */
