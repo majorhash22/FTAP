@@ -213,6 +213,44 @@ test('saves account mappings, rejects duplicate accounts, and infers the correct
   const game = { ...imported.game, players: imported.game.players.map((p, i) => ({ ...p, rosterTeam: i < 2 ? 'wraith' : null })) };
   assert.equal(inferFixture(game, state.tournament), null);
 });
+test('page URLs use directories and keep the original query when canonicalized', async t => {
+  const { call } = fixture(t);
+  const query = '?player=apex%3Aharu&ref=old+link';
+  for (const dir of ['/', '/aegis/', '/checkin/', '/admin/', '/matches/']) {
+    const { response } = await call(dir);
+    assert.equal(response.status, 200, dir);
+    const html = await response.text();
+    assert.match(html, /<script defer src="(?:\.\.\/)?routes\.js/);
+    assert.doesNotMatch(html, /href="[^"]*\.html(?:[?#"])/i);
+    const oldPaths = [dir + 'index.html'];
+    if (dir !== '/') oldPaths.push(dir.slice(0, -1));
+    if (dir === '/aegis/') oldPaths.push('/aegis.html');
+    for (const oldPath of oldPaths) {
+      const redirect = (await call(oldPath + query)).response;
+      assert.equal(redirect.status, 308, oldPath);
+      assert.equal(redirect.headers.get('location'), dir + query, oldPath);
+    }
+  }
+  assert.equal((await call('/routes.js')).response.status, 200);
+  assert.equal((await call('/unknown.html')).response.status, 404);
+});
+
+test('static hosting preserves the repository prefix, player query, and section links', () => {
+  const script = readFileSync(path.join(root, 'routes.js'), 'utf8');
+  function visit(pathname, target) {
+    const location = new URL(pathname, 'https://example.org/FTAP/');
+    location.replace = url => { location.href = url; };
+    const history = { replaceState(_, title, url) { location.href = url; } };
+    const document = { querySelector: () => target && { href: new URL(target, location).href } };
+    vm.runInNewContext(script, { URL, history, location, document });
+    return location.pathname + location.search + location.hash;
+  }
+  assert.equal(visit('index.html#groups'), '/FTAP/#groups');
+  assert.equal(visit('checkin/index.html?player=apex%3Aharu'), '/FTAP/checkin/?player=apex%3Aharu');
+  assert.equal(visit('aegis.html?ref=old#view', 'aegis/'), '/FTAP/aegis/?ref=old#view');
+  assert.equal(visit('matches/index.html', '../#groups'), '/FTAP/#groups');
+});
+
 test('public groups link to the correct rosters and legacy match URLs lead to groups', async t => {
   const { app, call } = fixture(t);
   const page = await (await call('/')).response.text();
@@ -232,7 +270,7 @@ test('public groups link to the correct rosters and legacy match URLs lead to gr
     ['Group 2', 'Team Baddiengan', 'Scourge', 'Team Wraith']
   ]);
   const legacy = await (await call('/matches/')).response.text();
-  assert.match(legacy, /http-equiv="refresh" content="0; url=\.\.\/index\.html#groups"/);
+  assert.match(legacy, /http-equiv="refresh" content="0; url=\.\.\/#groups"/);
   assert.doesNotMatch(legacy, /<details|matches\.js/);
   assert.equal(new Set(app.tournament.fixtures.map(f => f.id)).size, 15);
   assert.equal(app.tournament.teams.flatMap(team => team.players).length, 35);

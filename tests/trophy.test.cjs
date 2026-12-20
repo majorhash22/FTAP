@@ -167,12 +167,13 @@ function fixture({ noWebGL = false, protocol = 'file', fullscreenEnabled = true 
 
 test('the standalone viewer matches the homepage champions and owns all trophy assets', () => {
   const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-  const home = read('index.html'), page = read('aegis.html');
-  assert.match(home, /href="aegis\.html">Trophy<\/a>/);
-  assert.match(read('checkin/index.html'), /href="\.\.\/aegis\.html">Trophy<\/a>/);
+  const home = read('index.html'), page = read('aegis/index.html');
+  assert.match(read('aegis.html'), /data-redirect href="aegis\//);
+  assert.match(home, /href="aegis\/">Trophy<\/a>/);
+  assert.match(read('checkin/index.html'), /href="\.\.\/aegis\/">Trophy<\/a>/);
   assert.doesNotMatch(home, /id="trophy|trophy\.(js|css)|aegis-(front|back)|three-trophy/);
   assert.match(page, /<main id="trophy"/);
-  assert.match(page, /href="index\.html"/);
+  assert.match(page, /href="\.\.\/"/);
   assert.doesNotMatch(page, /<dialog|data-trophy-open/);
   for (const file of ['trophy.js', 'trophy.css']) assert.ok(page.includes(file));
   const champions = home.match(/<article[^>]+id="champions-slide"[\s\S]*?<\/article>/)[0];
