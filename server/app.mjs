@@ -19,7 +19,7 @@ export function createApplication(config) {
   const clock = config.clock || Date.now;
   const provider = config.provider || createOpenDota({ store, apiKey: config.apiKey || '', fetcher: config.fetcher, clock });
   const attempts = new Map();
-  const rootFiles = new Set(['index.html', 'styles.css', 'app.js', 'community.js', 'teams.css',
+  const rootFiles = new Set(['index.html', 'aegis.html', 'styles.css', 'app.js', 'community.js', 'teams.css',
     'matches.css', 'matches.js', 'match-data.js', 'match-data.css', 'trophy.js', 'trophy.css',
     'checkin.css', 'checkin.js', 'checkin-data.js', 'mvp-card.js', 'mvp-card.css']);
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
