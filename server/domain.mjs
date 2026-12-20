@@ -26,14 +26,34 @@ export function accountId(value) {
 }
 const text = value => String(value ?? '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
 export function loadTournament(root) {
-  const fixturesHTML = readFileSync(path.join(root, 'matches/index.html'), 'utf8');
+  // Existing result and MVP records use these IDs and side assignments.
+  // Keep them independent of the public tournament groups and display order.
+  const fixtures = [
+    ['r1-m1', 'wraith', 'scourge'],
+    ['r1-m2', 'kneegrow', 'baddiengan'],
+    ['r1-m3', 'kat-and-friends', 'apex'],
+    ['r2-m1', 'wraith', 'baddiengan'],
+    ['r2-m2', 'scourge', 'apex'],
+    ['r2-m3', 'kneegrow', 'kat-and-friends'],
+    ['r3-m1', 'wraith', 'apex'],
+    ['r3-m2', 'baddiengan', 'kat-and-friends'],
+    ['r3-m3', 'scourge', 'kneegrow'],
+    ['r4-m1', 'wraith', 'kat-and-friends'],
+    ['r4-m2', 'apex', 'kneegrow'],
+    ['r4-m3', 'baddiengan', 'scourge'],
+    ['r5-m1', 'wraith', 'kneegrow'],
+    ['r5-m2', 'kat-and-friends', 'scourge'],
+    ['r5-m3', 'apex', 'baddiengan']
+  ].map(([id, home, away]) => ({ id, home, away }));
+  const teams = new Map([
+    ['wraith', 'Team Wraith'],
+    ['scourge', 'Scourge'],
+    ['kneegrow', 'Kneegrow'],
+    ['baddiengan', 'Team Baddiengan'],
+    ['kat-and-friends', 'Kat and Friends'],
+    ['apex', 'Apex']
+  ].map(([id, name]) => [id, { id, name, players: [] }]));
   const rosterHTML = readFileSync(path.join(root, 'index.html'), 'utf8');
-  const fixtures = [...fixturesHTML.matchAll(/<details class="match" id="([^"]+)" data-home="([^"]+)" data-away="([^"]+)">/g)]
-    .map(([, id, home, away]) => ({ id, home, away }));
-  const teams = new Map();
-  for (const [, id, name] of fixturesHTML.matchAll(/<span class="match-team" data-team="([^"]+)">[\s\S]*?<span class="match-team-name">([^<]+)<\/span>/g)) {
-    teams.set(id, { id, name: text(name), players: [] });
-  }
   for (const [, article] of rosterHTML.matchAll(/<article class="team-slide\b[^"]*"[^>]*>([\s\S]*?)<\/article>/g)) {
     const name = article.match(/<h3>([^<]+)<\/h3>/)?.[1];
     const team = [...teams.values()].find(item => item.name === text(name));
