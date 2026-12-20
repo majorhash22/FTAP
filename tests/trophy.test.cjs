@@ -10,18 +10,17 @@ const source = fs.readFileSync(path.join(root, 'trophy.js'), 'utf8');
 const library = fs.readFileSync(path.join(root, 'assets/vendor/three-trophy.min.js'), 'utf8');
 const shapeSource = fs.readFileSync(path.join(root, 'assets/aegis-shape.js'), 'utf8');
 
-function fixture({ noWebGL = false, protocol = 'file', omitRollCall = false } = {}) {
-  const nodes = new Map(), allNodes = [], contexts = [], renderers = [], frames = new Map(), resizeCallbacks = [];
+function fixture({ noWebGL = false, protocol = 'file', fullscreenEnabled = true } = {}) {
+  const nodes = new Map(), contexts = [], renderers = [], frames = new Map(), resizeCallbacks = [];
   let frameId = 0, time = 0, context;
   let stageSize = { width: 1200, height: 600 };
   class Element {
     constructor(tag = 'div', id = '') {
       this.tagName = tag; this.id = id; this.children = []; this.parentElement = null;
       this.attributes = new Map(); this.listeners = new Map(); this.style = {};
-      this.dataset = {}; this.textContent = ''; this.open = false; this.isConnected = true;
+      this.dataset = {}; this.textContent = '';
       const classes = new Set();
       this.classList = { add: value => classes.add(value), contains: value => classes.has(value), remove: value => classes.delete(value) };
-      allNodes.push(this);
       if (id) nodes.set('#' + id, this);
     }
     append(...children) {
@@ -30,7 +29,6 @@ function fixture({ noWebGL = false, protocol = 'file', omitRollCall = false } = 
         child.parentElement = this; this.children.push(child);
       }
     }
-    replaceChildren(...children) { this.children.forEach(child => { child.parentElement = null; }); this.children = []; this.append(...children); }
     setAttribute(key, value) { this.attributes.set(key, String(value)); }
     getAttribute(key) { return this.attributes.get(key) || null; }
     addEventListener(type, listener) {
@@ -43,15 +41,12 @@ function fixture({ noWebGL = false, protocol = 'file', omitRollCall = false } = 
       return event;
     }
     focus() { document.activeElement = this; }
-    showModal() { this.open = true; }
-    close() { if (this.open) { this.open = false; this.fire('close'); } }
     setPointerCapture() {}
     getBoundingClientRect() {
       const width = this.id === 'trophy-stage' ? stageSize.width : 600;
       const height = this.id === 'trophy-stage' ? stageSize.height : 600;
       return { width, height, left: 0, top: 0, right: width, bottom: height };
     }
-    querySelector(selector) { return this === section && selector === '[data-trophy-players]' && !omitRollCall ? players : null; }
   }
   class Canvas extends Element {
     constructor() {
@@ -81,9 +76,11 @@ function fixture({ noWebGL = false, protocol = 'file', omitRollCall = false } = 
       contexts.push(ctx);
     }
   }
-  const section = new Element('section', 'trophy');
-  const dialog = new Element('dialog', 'trophy-dialog');
-  const preview = new Element('span', 'trophy-preview-stage');
+  const section = new Element('main', 'trophy');
+  const fullscreen = new Element('button', 'trophy-fullscreen');
+  fullscreen.hidden = true;
+  const footer = new Element('footer');
+  footer.hidden = true;
   const stage = new Element('div', 'trophy-stage');
   const flat = new Element('img', 'trophy-flat-image');
   flat.alt = 'Front of a bronze championship shield with silver swirls.';
@@ -102,20 +99,22 @@ function fixture({ noWebGL = false, protocol = 'file', omitRollCall = false } = 
   const move = new Element('button', 'trophy-pan');
   const front = new Element('button'); front.dataset.trophyView = 'front';
   const back = new Element('button'); back.dataset.trophyView = 'back';
-  const open = new Element('button');
-  const players = new Element('ul');
-  const team = new Element('p'); team.textContent = 'Smoke Spammers';
-  const year = new Element('span'); year.textContent = '2025';
-  const names = ['BRYAN', 'JAYRIES', 'JHIM', 'LLOYD', 'DEN'].map(name => { const el = new Element('li'); el.textContent = name; return el; });
-  const document = {
-    currentScript: { src: protocol === 'file' ? 'file:///ftap/trophy.js' : 'http://localhost/trophy.js' }, activeElement: open, head: new Element('head'),
+  new Element('h1', 'trophy-team').textContent = 'Smoke Spammers';
+  new Element('span', 'trophy-year').textContent = '2025';
+  new Element('span', 'trophy-players').textContent = 'BRYAN, JAYRIES, JHIM, LLOYD, DEN';
+  const document = Object.assign(new Element('document'), {
+    currentScript: { src: protocol === 'file' ? 'file:///ftap/trophy.js' : 'http://localhost/trophy.js' }, head: new Element('head'),
     createElement: tag => tag === 'canvas' ? new Canvas() : new Element(tag),
-    querySelector: selector => selector === '.champions-copy h3' ? team : selector === '.champions-year' ? year : nodes.get(selector),
-    querySelectorAll: selector => ({
-      '[data-trophy-team]': [team], '[data-trophy-year]': [year], '[data-trophy-view]': [front, back],
-      '[data-trophy-open]': [open], '.champions-roster li': names, 'dialog[open]': dialog.open ? [dialog] : []
-    })[selector] || []
+    querySelector: selector => selector === '.viewer-footer' ? footer : nodes.get(selector),
+    querySelectorAll: selector => selector === '[data-trophy-view]' ? [front, back] : [],
+    fullscreenEnabled, fullscreenElement: null,
+    async exitFullscreen() { this.fullscreenElement = null; this.fire('fullscreenchange'); }
+  });
+  section.requestFullscreen = async () => {
+    document.fullscreenElement = section;
+    document.fire('fullscreenchange');
   };
+  let idle;
   class Renderer {
     constructor() {
       if (noWebGL) throw new Error('Simulated unavailable GPU');
@@ -128,6 +127,8 @@ function fixture({ noWebGL = false, protocol = 'file', omitRollCall = false } = 
     render(scene, camera) { this.scene = scene; this.camera = camera; this.renders = (this.renders || 0) + 1; }
   }
   context = vm.createContext({
+    setTimeout(callback) { idle = callback; return 1; },
+    clearTimeout() { idle = null; },
     console, document, URL, performance: { now: () => time }, Uint8ClampedArray,
     requestAnimationFrame: callback => { frames.set(++frameId, callback); return frameId; },
     cancelAnimationFrame: id => frames.delete(id),
@@ -137,7 +138,6 @@ function fixture({ noWebGL = false, protocol = 'file', omitRollCall = false } = 
       get src() { return this.value; }
     },
     ResizeObserver: class { constructor(callback) { resizeCallbacks.push(callback); } observe() {} },
-    IntersectionObserver: class { constructor(callback) { this.callback = callback; } observe() {} disconnect() {} }
   });
   context.window = context;
   context.devicePixelRatio = 1;
@@ -162,12 +162,73 @@ function fixture({ noWebGL = false, protocol = 'file', omitRollCall = false } = 
     await new Promise(resolve => setImmediate(resolve));
   }
   function resize(width, height) { stageSize = { width, height }; resizeCallbacks.forEach(callback => callback()); }
-  return { document, nodes, contexts, renderers, preview, stage, dialog, open, front, back, plus, minus, reset, move, zoom, status, loading, flat, backImage, imageModel, settle, resize };
+  return { document, nodes, contexts, renderers, section, stage, fullscreen, footer, idle: () => idle?.(), front, back, plus, minus, reset, move, zoom, status, loading, flat, backImage, imageModel, settle, resize };
 }
+
+test('the standalone viewer matches the homepage champions and owns all trophy assets', () => {
+  const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+  const home = read('index.html'), page = read('aegis.html');
+  assert.match(home, /href="aegis\.html">Trophy<\/a>/);
+  assert.match(read('checkin/index.html'), /href="\.\.\/aegis\.html">Trophy<\/a>/);
+  assert.doesNotMatch(home, /id="trophy|trophy\.(js|css)|aegis-(front|back)|three-trophy/);
+  assert.match(page, /<main id="trophy"/);
+  assert.match(page, /href="index\.html"/);
+  assert.doesNotMatch(page, /<dialog|data-trophy-open/);
+  for (const file of ['trophy.js', 'trophy.css']) assert.ok(page.includes(file));
+  const champions = home.match(/<article[^>]+id="champions-slide"[\s\S]*?<\/article>/)[0];
+  const team = champions.match(/<h3>(.*?)<\/h3>/)[1].replace(/\s*<br>\s*/, ' ');
+  const year = champions.match(/class="champions-year">(\d+)</)[1];
+  const names = [...champions.matchAll(/<li>(.*?)<\/li>/g)].map(match => match[1]);
+  assert.equal(names.length, 5);
+  for (const [field, value] of Object.entries({ team, year, players: names.join(', ') })) {
+    assert.ok(page.includes('id="trophy-' + field + '">' + value + '<'), field + ' must match the champions slide');
+  }
+});
+
+test('native fullscreen keeps the engraving and zoom, reveals controls and responds to browser exit', async () => {
+  const app = fixture();
+  await app.settle();
+  assert.equal(app.fullscreen.hidden, false);
+  assert.equal(app.document.fullscreenElement, null);
+  app.back.fire('click'); app.plus.fire('click');
+  app.fullscreen.fire('click');
+  app.resize(1920, 1080); await app.settle();
+  assert.equal(app.document.fullscreenElement, app.section);
+  assert.equal(app.fullscreen.getAttribute('aria-label'), 'Exit fullscreen');
+  for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin', 'wheel']) {
+    app.idle();
+    assert.ok(app.section.classList.contains('is-idle'));
+    app.section.fire(type);
+    assert.equal(app.section.classList.contains('is-idle'), false);
+  }
+  app.fullscreen.fire('click');
+  assert.equal(app.document.fullscreenElement, null);
+  app.fullscreen.fire('click');
+  app.idle();
+  await app.document.exitFullscreen();
+  assert.equal(app.section.classList.contains('is-idle'), false);
+  assert.equal(app.fullscreen.getAttribute('aria-label'), 'Enter fullscreen');
+  assert.equal(app.back.getAttribute('aria-pressed'), 'true');
+  assert.equal(app.zoom.textContent, '120%');
+  assert.equal(app.renderers.length, 1);
+});
+
+test('fullscreen can be disabled or rejected without interrupting the full-window viewer', async () => {
+  const unsupported = fixture({ fullscreenEnabled: false, noWebGL: true });
+  await unsupported.settle();
+  assert.equal(unsupported.fullscreen.hidden, true);
+  assert.equal(unsupported.footer.hidden, false);
+  const app = fixture({ noWebGL: true });
+  app.section.requestFullscreen = async () => { throw new Error('denied'); };
+  app.fullscreen.fire('click'); await app.settle();
+  assert.match(app.status.textContent, /Fullscreen unavailable/);
+  app.plus.fire('click');
+  assert.equal(app.zoom.textContent, '120%');
+});
 
 test('fits the default trophy view into portrait, landscape and desktop camera frames', async () => {
   const app = fixture();
-  app.open.fire('click'); await app.settle();
+  await app.settle();
   const renderer = app.renderers[0];
   for (const [width, height] of [[320, 400], [390, 540], [844, 250], [1440, 700]]) {
     app.resize(width, height); await app.settle();
@@ -188,8 +249,7 @@ test('fits the default trophy view into portrait, landscape and desktop camera f
 });
 
 test('builds finite, dimensional geometry and paints the champion engraving', async () => {
-  const app = fixture({ omitRollCall: true });
-  app.open.fire('click');
+  const app = fixture();
   await app.settle();
   assert.equal(app.stage.classList.contains('is-ready'), true, 'the 3D engine should initialize');
   assert.equal(app.renderers.length, 1);
@@ -237,7 +297,7 @@ test('builds finite, dimensional geometry and paints the champion engraving', as
 
 test('HTTP pages load lossless WebP artwork while direct-file copies preserve the same bytes', async () => {
   const app = fixture({ protocol: 'http' });
-  app.open.fire('click'); await app.settle();
+  await app.settle();
   const meshes = [];
   app.renderers[0].scene.traverse(mesh => { if (mesh.isMesh) meshes.push(mesh); });
   const face = meshes.find(mesh => mesh.name === 'Aegis front relief');
@@ -254,10 +314,11 @@ test('HTTP pages load lossless WebP artwork while direct-file copies preserve th
   }
 });
 
-test('opens, turns, zooms within limits, resets and restores the preview on close', async () => {
+test('starts immediately, turns, zooms within limits, resets and resizes in place', async () => {
   const app = fixture();
-  app.open.fire('click'); await app.settle();
-  assert.equal(app.dialog.open, true);
+  await app.settle();
+  assert.equal(app.footer.hidden, false);
+  assert.equal(app.loading.hidden, true);
   const renderer = app.renderers[0];
   assert.equal(renderer.domElement.parentElement, app.stage);
   const model = renderer.scene.children.find(object => object.isGroup);
@@ -287,16 +348,13 @@ test('opens, turns, zooms within limits, resets and restores the preview on clos
   assert.equal(app.zoom.textContent, '100%');
   assert.equal(app.front.getAttribute('aria-pressed'), 'true');
   assert.deepEqual(model.quaternion.toArray(), original);
-  app.dialog.close(); await app.settle();
-  assert.equal(renderer.domElement.parentElement, app.preview);
-  assert.equal(app.document.activeElement, app.open);
-  app.open.fire('click'); await app.settle();
-  assert.equal(app.renderers.length, 1, 'opening again must reuse the renderer');
+  app.resize(900, 800); await app.settle();
+  assert.equal(renderer.domElement.parentElement, app.stage);
+  assert.equal(app.renderers.length, 1, 'resizing must keep the same renderer');
 });
 
 test('selecting the engraved back during loading keeps that view when 3D becomes ready', async () => {
   const app = fixture();
-  app.open.fire('click');
   app.back.fire('click');
   assert.match(app.imageModel.style.transform, /rotateY\(3\.14159/);
   await app.settle();
@@ -308,7 +366,7 @@ test('selecting the engraved back during loading keeps that view when 3D becomes
 
 test('handles pinch zoom, cancellation, wheel zoom and keyboard controls', async () => {
   const app = fixture();
-  app.open.fire('click'); await app.settle();
+  await app.settle();
   app.stage.fire('pointerdown', { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 100 });
   app.stage.fire('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 200, clientY: 100 });
   app.stage.fire('pointermove', { pointerId: 2, pointerType: 'touch', clientX: 260, clientY: 100 });
@@ -332,10 +390,11 @@ test('handles pinch zoom, cancellation, wheel zoom and keyboard controls', async
   assert.equal(app.front.getAttribute('aria-pressed'), 'true');
 });
 
-test('keeps mouse and touch rotation, both faces, zoom, reset and closing available without WebGL', async () => {
+test('keeps mouse and touch rotation, both faces, zoom and reset available without WebGL', async () => {
   const app = fixture({ noWebGL: true });
-  app.open.fire('click'); await app.settle();
-  assert.equal(app.dialog.open, true);
+  await app.settle();
+  assert.equal(app.footer.hidden, false);
+  assert.equal(app.loading.hidden, true);
   assert.equal(app.stage.classList.contains('is-ready'), false);
   assert.equal(app.stage.classList.contains('is-image-ready'), true);
   assert.equal(app.flat.draggable, false);
@@ -367,17 +426,12 @@ test('keeps mouse and touch rotation, both faces, zoom, reset and closing availa
   assert.equal(app.imageModel.style.width, '284px');
   app.reset.fire('click');
   assert.equal(app.imageModel.style.transform, frontPose);
-  app.dialog.close();
-  assert.equal(app.dialog.open, false);
-  assert.equal(app.document.activeElement, app.open);
-  app.open.fire('click'); await app.settle();
   assert.ok(app.flat.src.includes('data:image/webp'));
   assert.match(app.flat.alt, /Front/);
 });
 
 test('dragging while artwork loads carries the rotation into the ready 3D view', async () => {
   const app = fixture();
-  app.open.fire('click');
   app.back.fire('click');
   app.stage.fire('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 });
   app.stage.fire('pointermove', { pointerId: 1, clientX: 160, clientY: 125 });
@@ -388,14 +442,14 @@ test('dragging while artwork loads carries the rotation into the ready 3D view',
   assert.ok(Math.abs(model.quaternion.y) < 0.99 && Math.abs(model.quaternion.y) > 0.9, 'loading must preserve the back view plus the user drag');
   assert.equal(app.imageModel.style.transform, photoPose);
   assert.equal(app.status.textContent, 'Free rotation');
-  app.dialog.close();
+  app.stage.fire('pointercancel', { pointerId: 1 });
   assert.equal(app.stage.classList.contains('is-dragging'), false);
 });
 
 test('Move mode, shift-drag and two-finger gestures reposition zoomed trophies in both renderers', async () => {
   for (const noWebGL of [false, true]) {
     const app = fixture({ noWebGL });
-    app.open.fire('click'); await app.settle();
+    await app.settle();
     const model = app.renderers[0]?.scene.children.find(object => object.isGroup);
     const position = () => model ? model.position.toArray() : [app.imageModel.style.left, app.imageModel.style.top];
     const original = position();
@@ -420,7 +474,7 @@ test('Move mode, shift-drag and two-finger gestures reposition zoomed trophies i
     for (const [pointerId, clientX] of [[3, 100], [4, 200]]) app.stage.fire('pointerdown', { pointerId, pointerType: 'touch', clientX, clientY: 100 });
     for (const [pointerId, clientX] of [[3, 130], [4, 230]]) app.stage.fire('pointermove', { pointerId, pointerType: 'touch', clientX, clientY: 150 });
     assert.notDeepEqual(position(), original, 'two-finger movement must pan as well as pinch');
-    app.dialog.close(); await app.settle();
-    assert.deepEqual(position(), original, 'closing must recenter the preview');
+    app.reset.fire('click'); await app.settle();
+    assert.deepEqual(position(), original, 'reset must recenter the trophy');
   }
 });
