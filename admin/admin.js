@@ -78,7 +78,7 @@
       const remove = element('button', '', 'Unpublish'); remove.type = 'button';
       remove.addEventListener('click', () => busy(remove, async () => {
         await api('results/' + result.fixtureId, { method: 'DELETE' });
-        await loadState(); status('Result unpublished. The public fixture is pending again.', 'success');
+        await loadState(); status('Result unpublished.', 'success');
       }));
       const actions = element('div', 'admin-published-actions');
       if (result.mvpCard) {
@@ -229,7 +229,7 @@
         ...selectedResult(), replace: $('#replace-result').checked
       }) });
       $('#preview-panel').hidden = true; draft = null; await loadState();
-      status('Published match #' + result.result.matchId + '. The public Matches page now has the winner, MVP, scoreboard and items.', 'success');
+      status('Published match #' + result.result.matchId + '.', 'success');
     });
   });
   $('#request-parse').addEventListener('click', () => busy($('#request-parse'), async () => {

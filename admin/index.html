@@ -14,11 +14,11 @@
   <link rel="stylesheet" href="admin.css?v=1">
   <script defer src="../match-data.js?v=1"></script>
   <script defer src="../mvp-card.js?v=2"></script>
-  <script defer src="admin.js?v=mvp-1"></script>
+  <script defer src="admin.js?v=groups-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to admin controls</a>
-  <header class="admin-header container"><a class="brand" href="../index.html"><span class="brand-ft">FT</span><span class="brand-ap">AP</span></a><a href="../matches/">View public matches</a><button id="logout" class="button button-outline" type="button" hidden>Sign out</button></header>
+  <header class="admin-header container"><a class="brand" href="../index.html"><span class="brand-ft">FT</span><span class="brand-ap">AP</span></a><a href="../index.html#groups">View groups</a><button id="logout" class="button button-outline" type="button" hidden>Sign out</button></header>
   <main id="main" class="admin-main container">
     <p class="section-label red-label">Tournament administration</p>
     <h1>Match desk.</h1>
@@ -59,13 +59,13 @@
         <div id="match-preview"></div>
       </section>
       <section id="mvp-card-panel" class="admin-panel" aria-labelledby="mvp-card-title" hidden><div class="mvp-card-heading"><h2 id="mvp-card-title">MVP card</h2><button id="download-mvp-card" class="button button-primary" type="button" disabled>Download PNG</button></div><p id="mvp-card-status" class="mvp-card-note" role="status" aria-live="polite"></p><div id="mvp-card-preview" class="mvp-card-preview"></div><p class="mvp-card-note">1080 × 1350 PNG · The preview is the exported image. This is an FTAP award, separate from Dota's in-game MVP.</p></section>
-      <section class="admin-panel" aria-labelledby="published-title"><h2 id="published-title">Published results</h2><p class="admin-help">Published MVP cards can be reopened and downloaded here. Unpublishing removes a result from the public page.</p><div id="published-results"></div></section>
+      <section class="admin-panel" aria-labelledby="published-title"><h2 id="published-title">Published results</h2><p class="admin-help">Published MVP cards can be reopened and downloaded here. Unpublishing removes a result from the public results API.</p><div id="published-results"></div></section>
       <details class="admin-panel admin-roster"><summary>Roster account IDs <span>One-time setup for automatic team matching</span></summary>
         <p class="admin-help">Use a Dota Friend ID, Steam64 ID, or numeric steamcommunity.com/profiles/ link. Blank entries are allowed. A match is auto-matched when at least three known players on each side identify different teams.</p>
         <form id="roster-form"><div id="roster-fields"></div><button class="button button-primary" type="submit">Save roster IDs</button></form>
       </details>
     </div>
-    <noscript><p>JavaScript is required for admin sign-in and importing matches. The public fixtures remain available without it.</p></noscript>
+    <noscript><p>JavaScript is required for admin sign-in and importing matches.</p></noscript>
   </main>
 </body>
 </html>
