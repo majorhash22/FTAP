@@ -1,6 +1,6 @@
 # Tournament attendance check-in
 
-The public masterlist is at `/checkin/`, with all 35 current players grouped alphabetically by team, including sixth men. Search by player or team and filter by team or attendance status. Players can check their status and confirm attendance on the masterlist. The homepage shows team lineups without check-in links or attendance status.
+The public masterlist is at `/checkin/`, with all 34 current players grouped alphabetically by team, including sixth men. Search by player or team and filter by team or attendance status. Players can check their status and confirm attendance on the masterlist. The homepage shows team lineups without check-in links or attendance status.
 
 The confirmation deadline is **December 22, 2026, 11:59 PM Philippine time (UTC+8)**. The server accepts confirmations through that final minute and closes at December 23, 00:00 PHT. This records a personal commitment to attend the December 26–27 tournament; it is separate from being physically present on match day.
 

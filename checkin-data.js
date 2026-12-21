@@ -62,13 +62,13 @@ window.FTAP_CHECKIN = {
       "name": "Kat and Friends",
       "players": [
         {
-          "key": "kat-and-friends:makoy",
-          "name": "Makoy",
+          "key": "kat-and-friends:kat",
+          "name": "Kat",
           "team": "kat-and-friends",
-          "photo": "assets/optimized/teams/kat-and-friends/makoy.webp",
+          "photo": "assets/optimized/teams/kat-and-friends/kat.webp",
           "reserve": false,
           "captain": true,
-          "role": "Soft Support"
+          "role": "Hard Support"
         },
         {
           "key": "kat-and-friends:dream",
@@ -80,13 +80,13 @@ window.FTAP_CHECKIN = {
           "role": "Safe Lane"
         },
         {
-          "key": "kat-and-friends:kat",
-          "name": "Kat",
+          "key": "kat-and-friends:yokai",
+          "name": "Yokai",
           "team": "kat-and-friends",
-          "photo": "assets/optimized/teams/kat-and-friends/kat.webp",
+          "photo": "assets/optimized/teams/kat-and-friends/yokai.webp",
           "reserve": false,
           "captain": false,
-          "role": "Hard Support"
+          "role": "Soft Support"
         },
         {
           "key": "kat-and-friends:hanamichi",
@@ -103,15 +103,6 @@ window.FTAP_CHECKIN = {
           "team": "kat-and-friends",
           "photo": "assets/optimized/teams/kat-and-friends/tree.webp",
           "reserve": false,
-          "captain": false,
-          "role": "Mid Lane"
-        },
-        {
-          "key": "kat-and-friends:yokai",
-          "name": "Yokai",
-          "team": "kat-and-friends",
-          "photo": "assets/optimized/teams/kat-and-friends/yokai.webp",
-          "reserve": true,
           "captain": false,
           "role": "Mid Lane"
         }

@@ -4,7 +4,7 @@ Choose **Trophy** to open the [Aegis viewer](aegis/) in its own full-window page
 
 The API-backed match portal is documented in [ADMIN.md](ADMIN.md). Run `npm run setup:admin` and `npm start` on Node.js 24+ for admin sign-in, saved match imports and the results API. Static hosting alone continues to show the site but cannot run this backend.
 
-Tournament attendance is documented in [CHECKIN.md](CHECKIN.md). The `/checkin/` masterlist groups all 35 players by team and supports search, status filters and individual private-signature confirmations. Run `npm run setup:checkin` to create the private organizer signature list. The deadline is December 22, 2026 at 11:59 PM Philippine time. Shared confirmations require the Node backend and its persistent database.
+Tournament attendance is documented in [CHECKIN.md](CHECKIN.md). The `/checkin/` masterlist groups all 34 players by team and supports search, status filters and individual private-signature confirmations. Run `npm run setup:checkin` to create the private organizer signature list. The deadline is December 22, 2026 at 11:59 PM Philippine time. Shared confirmations require the Node backend and its persistent database.
 
 For Railway deployment alongside the existing GitHub Pages website, follow [RAILWAY.md](RAILWAY.md).
 
