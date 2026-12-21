@@ -31,16 +31,24 @@ function fixture(t) {
   return { store, issued, call, submit, setTime: value => { now = value; } };
 }
 
-test('includes all 35 current players and five substitutes, grouped alphabetically by team', () => {
+test('includes all 34 current players and four substitutes, grouped alphabetically by team', () => {
   const players = tournament.teams.flatMap(team => team.players);
   assert.equal(tournament.teams.length, 6);
-  assert.equal(players.length, 35);
-  assert.equal(players.filter(player => player.reserve).length, 5);
-  assert.equal(new Set(players.map(player => player.key)).size, 35);
+  assert.equal(players.length, 34);
+  assert.equal(players.filter(player => player.reserve).length, 4);
+  assert.equal(new Set(players.map(player => player.key)).size, 34);
   assert.ok(players.every(player => player.photo.startsWith('assets/') && player.role));
   assert.ok(players.some(player => player.key === 'scourge:toj'));
   assert.ok(players.some(player => player.key === 'kneegrow:lazy'));
   assert.deepEqual(tournament.teams.map(team => team.name), ['Apex', 'Kat and Friends', 'Kneegrow', 'Scourge', 'Team Baddiengan', 'Team Wraith']);
+});
+
+test('Kat captains the Kat and Friends starting five with Yokai as Soft Support', () => {
+  const { players } = tournament.teams.find(team => team.id === 'kat-and-friends');
+  assert.deepEqual(players.map(player => player.name).sort(), ['Dream', 'Hanamichi', 'Kat', 'Tree', 'Yokai']);
+  assert.ok(players.every(player => !player.reserve));
+  assert.deepEqual(players.filter(player => player.captain).map(player => player.name), ['Kat']);
+  assert.equal(players.find(player => player.name === 'Yokai').role, 'Soft Support');
 });
 
 test('public offline roster exactly matches the actual tournament and December 22 PHT deadline', () => {
@@ -53,11 +61,11 @@ test('public offline roster exactly matches the actual tournament and December 2
 
 test('issues unique private signatures, stores only hashes, and preserves codes on repeated setup', t => {
   const f = fixture(t);
-  assert.equal(f.issued.length, 35);
-  assert.equal(new Set(f.issued.map(row => row.signature)).size, 35);
+  assert.equal(f.issued.length, 34);
+  assert.equal(new Set(f.issued.map(row => row.signature)).size, 34);
   assert.ok(f.issued.every(row => /^FTAP(?:-[A-F0-9]{4}){5}$/.test(row.signature)));
   const saved = f.store.db.prepare('SELECT * FROM checkin_codes').all();
-  assert.equal(saved.length, 35);
+  assert.equal(saved.length, 34);
   assert.ok(saved.every(row => /^[a-f0-9]{64}$/.test(row.code_hash) && row.confirmed_at === null));
   assert.ok(!JSON.stringify(saved).includes(f.issued[0].signature));
   assert.deepEqual(issueCheckinSignatures(f.store, tournament), []);

@@ -26,7 +26,7 @@ function raw(id = '123456789') {
 const normalized = bindings => normalizeMatch(raw(), '123456789', constants, bindings);
 
 test('loads roster photos and team logos without changing the check-in roster source', () => {
-  assert.equal(tournament.teams.flatMap(team => team.players).length, 35);
+  assert.equal(tournament.teams.flatMap(team => team.players).length, 34);
   for (const team of tournament.teams) {
     assert.match(team.logo, /^assets\/optimized\/teams\//);
     assert.ok(team.players.every(player => player.photo.startsWith('assets/') && player.role));
