@@ -54,6 +54,15 @@ window.FTAP_CHECKIN = {
           "reserve": false,
           "captain": false,
           "role": "Soft Support"
+        },
+        {
+          "key": "apex:yasue.康江",
+          "name": "Yasue.康江",
+          "team": "apex",
+          "photo": "assets/optimized/teams/apex/yasue.webp",
+          "reserve": true,
+          "captain": false,
+          "role": "Safe Lane"
         }
       ]
     },
