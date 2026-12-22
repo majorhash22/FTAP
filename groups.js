@@ -42,7 +42,7 @@
           return team;
         };
         if (winner) complete++;
-        row.append(label('group-number', '0' + (i + 1)), side(home), label('group-vs', 'vs'), side(away));
+        row.append(label('group-number', 'Game ' + (i + 1)), side(home), label('group-vs', 'vs'), side(away));
         return row;
       });
       list.replaceChildren(...rows);
