@@ -2,6 +2,8 @@
   'use strict';
   const section = document.querySelector('#groups');
   const status = section.querySelector('#groups-status');
+  const playoffs = document.querySelector('#playoffs');
+  const playoffStatus = document.querySelector('#playoffs-status');
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const base = local ? location.origin : window.FTAP_CONFIG?.matchApiBaseUrl || location.href;
   const endpoint = new URL('/api/groups', base);
@@ -55,33 +57,61 @@
     return complete + ' of 6 matches complete';
   }
 
-  let inView = false, loading = false, lastData = '', summary = '';
+  const teamNames = new Map(blocks.flatMap(({ teams }) => [...teams].map(([id, team]) => [id, team.name])));
+  function renderPlayoffs(matches) {
+    const results = new Map(matches.map(match => [match.id, match]));
+    for (const node of playoffs.querySelectorAll('[data-series]')) {
+      const match = results.get(node.dataset.series);
+      const slots = [match?.home, match?.away].map((id, index) => {
+        const won = id && id === match.winner;
+        const row = label('playoff-side' + (won ? ' playoff-winner' : ''), '');
+        row.append(label('playoff-name', teamNames.get(id) || 'TBD'),
+          label('playoff-score', match?.score?.[index] ?? '–'));
+        if (won) row.append(label('visually-hidden', 'Winner'));
+        return row;
+      });
+      node.replaceChildren(...slots);
+    }
+    const champion = results.get('gf')?.winner;
+    return champion ? 'Champion · ' + teamNames.get(champion) : matches.filter(m => m.winner).length + ' of 10 series complete';
+  }
+  renderPlayoffs([]);
+
+  const visible = new Set();
+  let loading = false, lastData = '', summary = '', playoffSummary = '';
   async function refresh() {
-    if (!inView || document.hidden || loading) return;
+    if (!visible.size || document.hidden || loading) return;
     loading = true;
     try {
       const response = await fetch(endpoint, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(10000) });
       if (!response.ok) throw new Error();
-      const { groups } = await response.json();
-      const data = JSON.stringify(groups);
+      const { groups, playoffs: matches } = await response.json();
+      const data = JSON.stringify([groups, matches]);
       if (data !== lastData) {
         summary = render(groups);
+        playoffSummary = matches ? renderPlayoffs(matches) : 'Waiting for playoff results…';
         lastData = data;
       }
       if (status.textContent !== summary) status.textContent = summary;
+      if (playoffStatus.textContent !== playoffSummary) playoffStatus.textContent = playoffSummary;
     } catch {
-      status.textContent = lastData ? 'Showing the last available results. Reconnecting…' : 'Results unavailable. Retrying…';
+      playoffStatus.textContent = status.textContent = lastData ? 'Showing the last available results. Reconnecting…' : 'Results unavailable. Retrying…';
     } finally {
       loading = false;
     }
   }
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
       refresh();
-    }, { rootMargin: '300px' }).observe(section);
+    }, { rootMargin: '300px' });
+    observer.observe(section);
+    observer.observe(playoffs);
   } else {
-    inView = true;
+    visible.add(section);
     refresh();
   }
   document.addEventListener('visibilitychange', refresh);

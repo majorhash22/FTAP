@@ -9,10 +9,11 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preload" as="image" href="assets/optimized/gamingbg.webp" imagesrcset="assets/optimized/gamingbg-960.webp 960w, assets/optimized/gamingbg.webp 1672w" imagesizes="100vw" fetchpriority="high">
   <link rel="stylesheet" href="styles.css?v=groups-3">
+  <link rel="stylesheet" href="playoffs.css?v=1">
   <script defer src="routes.js?v=1"></script>
   <script defer src="community.js?v=optimized-1"></script>
   <script defer src="app.js?v=routes-1"></script>
-  <script defer src="groups.js?v=2"></script>
+  <script defer src="groups.js?v=playoffs-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -295,6 +296,44 @@
                 <li><a class="group-team team-scourge" href="#team-f-slide"><img src="assets/optimized/teams/scourge/scourge.webp" alt="" loading="lazy" width="64" height="64">Scourge<span class="visually-hidden"> roster</span></a></li>
                 <li><a class="group-team team-wraith" href="#team-a-slide"><img src="assets/optimized/teams/team-wraith/team-wraith.webp" alt="" loading="lazy" width="64" height="64">Team Wraith<span class="visually-hidden"> roster</span></a></li>
               </ul>
+            </section>
+          </div>
+        </section>
+        <section class="tournament-groups" id="playoffs" aria-labelledby="playoffs-title">
+          <header class="groups-heading">
+            <p class="section-label red-label">Year-End Civil War &middot; Dota 2</p>
+            <h2 id="playoffs-title">Playoffs</h2>
+            <p id="playoffs-status" role="status"></p>
+          </header>
+          <div class="playoff-bracket">
+            <div class="playoff-brand"><strong>Dota Moto</strong><span>Year-end tournament</span></div>
+            <section class="playoff-round upper-one">
+              <h3>Upper <span class="visually-hidden">bracket </span>Rd 1 <b>BO1</b></h3>
+              <div data-series="ub1a"></div><div data-series="ub1b"></div>
+            </section>
+            <section class="playoff-round upper-two">
+              <h3>Upper <span class="visually-hidden">bracket </span>Rd 2 <b>BO3</b></h3>
+              <div data-series="ub2"></div>
+            </section>
+            <section class="playoff-round lower-one">
+              <h3>Lower <span class="visually-hidden">bracket </span>Rd 1 <b>BO1</b></h3>
+              <div data-series="lb1a"></div><div data-series="lb1b"></div>
+            </section>
+            <section class="playoff-round lower-two">
+              <h3>Lower <span class="visually-hidden">bracket </span>Rd 2 <b>BO1</b></h3>
+              <div data-series="lb2a"></div><div data-series="lb2b"></div>
+            </section>
+            <section class="playoff-round lower-three">
+              <h3>Lower <span class="visually-hidden">bracket </span>Rd 3 <b>BO3</b></h3>
+              <div data-series="lb3"></div>
+            </section>
+            <section class="playoff-round lower-four">
+              <h3>Lower <span class="visually-hidden">bracket </span>Rd 4 <b>BO3</b></h3>
+              <div data-series="lb4"></div>
+            </section>
+            <section class="playoff-round grand-finals">
+              <h3>Grand Finals <b>BO5</b></h3>
+              <div data-series="gf"></div>
             </section>
           </div>
         </section>

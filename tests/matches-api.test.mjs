@@ -323,6 +323,85 @@ test('blocks server code, environment files, database paths, traversal, and unkn
   assert.equal((await app.call('/matches.js')).response.headers.get('x-content-type-options'), 'nosniff');
   assert.equal((await app.call('/api/results')).response.headers.get('access-control-allow-origin'), '*');
 });
+test('playoffs start with twenty TBD slots and only accept authorized final scores', async t => {
+  const { call, login } = fixture(t);
+  const { body: initial } = await call('/api/groups');
+  assert.equal(initial.playoffs.length, 10);
+  assert.ok(initial.playoffs.every(m => [m.home, m.away, m.winner, m.score].every(v => v === null)));
+  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.deepEqual([...html.matchAll(/data-series="(\w+)"/g)].map(m => m[1]), initial.playoffs.map(m => m.id));
+  assert.equal((await call('/playoffs.css')).response.status, 200);
+  const url = '/api/admin/playoffs/ub1a';
+  const data = { home: 'apex', away: 'wraith', score: [1, 0], revision: 0 };
+  assert.equal((await call(url, 'PUT', data)).response.status, 401);
+  await login();
+  const { matches } = (await call('/api/admin/state')).body.tournament.playoffs;
+  assert.deepEqual(matches.map(m => [m.id, m.bestOf]), [
+    ['ub1a', 1], ['ub1b', 1], ['ub2', 3], ['lb1a', 1], ['lb1b', 1],
+    ['lb2a', 1], ['lb2b', 1], ['lb3', 3], ['lb4', 3], ['gf', 5]
+  ]);
+  assert.equal((await call(url, 'PUT', data, { 'X-CSRF-Token': 'bad' })).response.status, 403);
+  assert.equal((await call(url, 'PUT', data, { Origin: 'https://example.org' })).response.status, 403);
+  assert.equal((await call('/api/admin/playoffs/other', 'PUT', data)).response.status, 404);
+  for (const invalid of [{ home: null }, { away: 'apex' }, { away: 'other' }, { score: [2, 0] },
+    { score: [1, 1] }, { score: [1, -1] }, { score: [0, 0] }, { score: [1, 0.5] }, { score: '1-0' }]) {
+    assert.equal((await call(url, 'PUT', { ...data, ...invalid })).response.status, 400);
+  }
+  assert.equal((await call('/api/admin/playoffs/gf', 'PUT', { ...data, score: [2, 1] })).response.status, 400);
+  assert.equal((await call(url, 'PUT', data)).response.status, 200);
+  assert.equal((await call(url, 'PUT', data)).response.status, 409);
+  assert.equal((await call('/api/admin/playoffs/lb1a', 'PUT', { ...data, revision: 1 })).response.status, 400);
+  assert.equal((await call('/api/admin/playoffs/ub2', 'PUT', { ...data, home: 'scourge', revision: 1, score: null })).response.status, 400);
+  assert.deepEqual((await call('/api/groups')).body.groups, initial.groups);
+});
+test('playoff winners advance, losers drop, and a reset clears only dependent results', async t => {
+  const { call, login } = fixture(t);
+  await login();
+  let revision = 0;
+  const edit = async (id, home, away, score) => {
+    const { response, body } = await call('/api/admin/playoffs/' + id, 'PUT', { revision, home, away, score });
+    assert.equal(response.status, 200, body.error);
+    assert.equal(body.revision, ++revision);
+    return Object.fromEntries(body.matches.map(m => [m.id, m]));
+  };
+  await edit('ub1a', 'apex', 'scourge', null);
+  const upper = await edit('ub1a', 'apex', 'scourge', [1, 0]);
+  assert.equal(upper.ub2.home, 'apex');
+  assert.equal(upper.lb2a.home, 'scourge');
+  await edit('ub1b', 'kat-and-friends', 'kneegrow', [0, 1]);
+  await edit('ub2', 'apex', 'kneegrow', [2, 0]);
+  // With six teams, open slots in round two can be seeded directly.
+  await edit('lb2a', 'scourge', 'wraith', [1, 0]);
+  const lower = await edit('lb2b', 'kat-and-friends', 'baddiengan', [1, 0]);
+  assert.deepEqual(lower.lb3.auto, [true, true]);
+  assert.equal(lower.lb4.home, 'kneegrow');
+  await edit('lb3', 'scourge', 'kat-and-friends', [1, 2]);
+  await edit('lb4', 'kneegrow', 'kat-and-friends', [2, 1]);
+  const final = await edit('gf', 'apex', 'kneegrow', [2, 3]);
+  assert.equal(final.gf.winner, 'kneegrow');
+  const publicFinal = (await call('/api/groups')).body.playoffs.at(-1);
+  assert.deepEqual(publicFinal, { id: 'gf', home: 'apex', away: 'kneegrow', score: [2, 3], winner: 'kneegrow' });
+  const correction = await edit('ub2', 'apex', 'kneegrow', [2, 1]);
+  assert.equal(correction.gf.winner, 'kneegrow');
+  const reset = await edit('ub1a', 'apex', 'scourge', null);
+  assert.equal(reset.ub1a.home, 'apex');
+  assert.equal(reset.ub1b.winner, 'kneegrow');
+  assert.equal(reset.lb2b.winner, 'kat-and-friends');
+  assert.equal(reset.lb2a.away, 'wraith');
+  assert.equal(reset.lb2a.home, null);
+  for (const id of ['ub1a', 'ub2', 'lb2a', 'lb3', 'lb4', 'gf']) {
+    assert.equal(reset[id].score, null);
+    assert.equal(reset[id].winner, null);
+  }
+  assert.deepEqual([reset.gf.home, reset.gf.away], [null, null]);
+  const conflict = await call('/api/admin/playoffs/lb1a', 'PUT', { revision, home: 'wraith', away: 'baddiengan', score: [0, 1] });
+  assert.equal(conflict.response.status, 400);
+  assert.match(conflict.body.error, /manual assignment/);
+  await edit('lb2a', null, null, null);
+  await edit('lb2b', 'kat-and-friends', null, null);
+  const lowerFirst = await edit('lb1a', 'wraith', 'baddiengan', [0, 1]);
+  assert.equal(lowerFirst.lb2a.away, 'baddiengan');
+});
 test('persists published results across database reopening and revokes sessions on restart', async t => {
   const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'ftap-api-test-')));
   const database = path.join(folder, 'test.sqlite');
@@ -330,6 +409,7 @@ test('persists published results across database reopening and revokes sessions 
   const game = normalizeMatch(sample(), '123456789', constants);
   first.store.publish({ ...game, fixtureId: 'r1-m1', winner: 'wraith' }, false, Date.now());
   first.store.setGroupWinner('r1-m1', 'scourge', null, Date.now());
+  first.store.savePlayoffs('ub1a', { ub1a: { home: 'apex', away: 'wraith', score: [0, 1] } }, 0, Date.now());
   newSession(first.store, Date.now());
   assert.equal(first.store.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n, 1);
   first.close();
@@ -337,6 +417,9 @@ test('persists published results across database reopening and revokes sessions 
   try {
     assert.equal(second.store.results()['r1-m1'].matchId, '123456789');
     assert.equal(second.store.groupWinners().get('r1-m1'), 'scourge');
+    assert.equal(second.store.playoffs().revision, 1);
+    const bracket = await (await second.handle(new Request(origin + '/api/groups'))).json();
+    assert.equal(bracket.playoffs[0].winner, 'wraith');
     assert.equal(second.store.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n, 0);
   } finally {
     second.close();

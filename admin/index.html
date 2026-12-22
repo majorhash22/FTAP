@@ -11,11 +11,11 @@
   <link rel="stylesheet" href="../match-data.css?v=1">
   <link rel="stylesheet" href="../teams.css?v=mvp-1">
   <link rel="stylesheet" href="../mvp-card.css?v=1">
-  <link rel="stylesheet" href="admin.css?v=groups-3">
+  <link rel="stylesheet" href="admin.css?v=playoffs-1">
   <script defer src="../routes.js?v=1"></script>
   <script defer src="../match-data.js?v=1"></script>
   <script defer src="../mvp-card.js?v=2"></script>
-  <script defer src="admin.js?v=groups-3"></script>
+  <script defer src="admin.js?v=playoffs-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to admin controls</a>
@@ -36,6 +36,7 @@
       <nav class="desk-nav" aria-label="Admin tools">
         <button type="button" aria-pressed="true" aria-controls="tournament-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2v2a5 5 0 0 0 5 5m11-7h4v2a5 5 0 0 1-5 5m-5 3v5m-5 1h10"/></svg>Tournament Management</button>
         <button type="button" aria-pressed="false" aria-controls="mvp-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M7 18c0-6 10-6 10 0"/></svg>MVP Card Creation</button>
+        <button type="button" aria-pressed="false" aria-controls="playoffs-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6v6H2m6-3h6v12H8m-6-3h6v6H2m12-9h8"/></svg>Playoffs</button>
       </nav>
       <section id="tournament-panel" aria-labelledby="stage-title">
         <div class="stage-heading">
@@ -44,6 +45,14 @@
         </div>
         <p class="stage-hint">Select a winner and publish to update the homepage. No match ID needed.</p>
         <div id="stage-board"></div>
+      </section>
+      <section id="playoffs-panel" aria-labelledby="playoffs-title" hidden>
+        <div class="stage-heading">
+          <h2 id="playoffs-title">Playoffs</h2>
+          <a href="../#playoffs" target="_blank" rel="noopener">View bracket ↗</a>
+        </div>
+        <p class="stage-hint">Assign teams to open slots. Publish a matchup now or choose a winner and score together. Winners advance automatically. Upper bracket losers drop to the lower bracket.</p>
+        <div id="playoffs-board"></div>
       </section>
       <div id="mvp-panel" hidden>
       <section class="admin-panel" aria-labelledby="import-title">

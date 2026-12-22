@@ -72,10 +72,21 @@
 .stage-save{padding:9px 15px;background:var(--accent);border:1px solid transparent;margin-left:auto;color:white}
 .stage-save:hover:enabled{background:#d95140}
 .stage-save:disabled{color:#95a1a7;background:#20282d;border-color:#303c42;cursor:default}
+#playoffs-panel .stage-heading a{color:#d6ba91;font-size:14px}
+#playoffs-board{display:grid;gap:24px}
+#playoffs-board .stage-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#playoffs-board h3{grid-column:1/-1}
+.playoff-editor{display:grid;gap:12px;min-width:0}
+.playoff-editor:last-child:nth-child(even){grid-column:1/-1}
+.playoff-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.playoff-editor label{display:grid;gap:4px;min-width:0;margin:0;color:var(--muted);font-size:12px}
+.playoff-editor select{width:100%;min-width:0;min-height:44px;margin:0;padding:9px;color:var(--text);background:#101619;border:1px solid #435159;font-size:14px}
+.playoff-editor select:disabled{opacity:1;color:#acb5ba;border-color:#303c42}
+.playoff-editor .stage-error:empty{display:none}
 @media(max-width:1160px){.stage-choice{flex-direction:column;text-align:center;font-size:13px;gap:6px}.stage-match{padding-inline:12px}.stage-save{letter-spacing:.05em;padding-inline:10px}}
 @media(max-width:920px){
   #admin-workspace{grid-template-columns:minmax(0,1fr)}
-  .desk-nav{position:static;grid-template-columns:1fr 1fr}
+  .desk-nav{position:static;grid-template-columns:repeat(3,minmax(0,1fr))}
   .desk-nav button{border-left:0;border-bottom:3px solid transparent;justify-content:center;font-size:13px;padding:12px 8px}
   .desk-nav button[aria-pressed=true]{border-color:var(--accent-bright)}
   #stage-board{gap:14px}
@@ -85,8 +96,16 @@
   .admin-header .button{width:auto;padding:8px}
   .admin-header .brand{font-size:25px}
   #stage-board{grid-template-columns:minmax(0,1fr)}
-  .desk-nav button{gap:6px;font-size:12px}
+  .desk-nav button{gap:6px;font-size:12px;flex-direction:column;text-align:center;padding-inline:2px;overflow-wrap:anywhere}
+  #playoffs-board .stage-group{grid-template-columns:minmax(0,1fr)}
   .stage-hint{font-size:13px}
   .stage-actions button{min-height:44px}
   .stage-group h3{font-size:21px;padding:10px 14px}
+}
+@media(min-width:921px) and (max-width:1090px),(max-width:800px){
+  .playoff-teams{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:360px){
+  .desk-nav button{font-size:11px}
+  .playoff-editor .stage-actions button{min-width:100%}
 }

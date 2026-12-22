@@ -23,6 +23,14 @@ Sign in and open **Tournament Management**. Select a team in the relevant match 
 
 The homepage **Groups** section shows match winners and team records in the original team order. It refreshes every 15 seconds while visible. The six results are stored independently in SQLite. Saving or removing an imported MVP result does not change them.
 
+## Playoffs
+
+Open **Playoffs** below **MVP Card Creation**. All 20 slots start as TBD. Select teams and click **Publish** to post a matchup, or also select the winner and final score to post the result. Upper round 1 and lower rounds 1–2 are BO1. Upper round 2 and lower rounds 3–4 are BO3. Grand Finals is BO5.
+
+The bracket has eight opening slots for six roster teams. Leave unused slots as TBD and assign teams directly to open slots in the next round. Group standings never seed the bracket automatically. An upper round 1 loser drops to the corresponding game in lower round 2. The upper round 2 loser drops to lower round 4. Winners advance automatically.
+
+Slots marked **From bracket** follow their earlier result. To remove a manual assignment, select **TBD** and publish. **Reset pick** discards unsaved changes. **Reset result** asks for confirmation, keeps that matchup and clears any later results whose teams change. The homepage at `/#playoffs` refreshes every 15 seconds while visible.
+
 ## MVP Card Creation
 
 1. In **Roster account IDs**, optionally save each player's numeric Dota Friend ID, Steam64 ID, or numeric steamcommunity.com/profiles/ URL. Vanity URLs need a numeric ID instead.

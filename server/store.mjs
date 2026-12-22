@@ -14,6 +14,8 @@ export function openStore(filename) {
     'CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, match_id TEXT NOT NULL, payload TEXT NOT NULL, created INTEGER NOT NULL);',
     'CREATE TABLE IF NOT EXISTS results (fixture_id TEXT PRIMARY KEY, match_id TEXT NOT NULL UNIQUE, payload TEXT NOT NULL, updated INTEGER NOT NULL);',
     'CREATE TABLE IF NOT EXISTS group_winners (fixture_id TEXT PRIMARY KEY, winner TEXT NOT NULL);',
+    'CREATE TABLE IF NOT EXISTS playoffs (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, payload TEXT NOT NULL);',
+    "INSERT OR IGNORE INTO playoffs VALUES (1, 0, '{}');",
     'CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, payload TEXT NOT NULL, expires INTEGER NOT NULL);',
     'CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, action TEXT NOT NULL, fixture_id TEXT, match_id TEXT, created INTEGER NOT NULL);',
     'CREATE TABLE IF NOT EXISTS checkin_codes (event_id TEXT NOT NULL, roster_key TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE, confirmed_at INTEGER, PRIMARY KEY(event_id,roster_key));'
@@ -50,6 +52,20 @@ export function openStore(filename) {
     },
     groupWinners() {
       return new Map(db.prepare('SELECT fixture_id, winner FROM group_winners').all().map(row => [row.fixture_id, row.winner]));
+    },
+    playoffs() {
+      const { revision, payload } = db.prepare('SELECT revision, payload FROM playoffs WHERE id=1').get();
+      return { revision, saved: JSON.parse(payload) };
+    },
+    savePlayoffs(id, saved, revision, now) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const update = db.prepare('UPDATE playoffs SET payload=?, revision=revision+1 WHERE id=1 AND revision=?')
+          .run(JSON.stringify(saved), revision);
+        if (!update.changes) throw new AppError(409, 'The bracket changed elsewhere. Refresh before editing it.');
+        db.prepare('INSERT INTO audit (action,fixture_id,created) VALUES (?,?,?)').run('playoffs', id, now);
+        db.exec('COMMIT');
+      } catch (error) { db.exec('ROLLBACK'); throw error; }
     },
     setGroupWinner(fixtureId, winner, previous, now) {
       db.exec('BEGIN IMMEDIATE');

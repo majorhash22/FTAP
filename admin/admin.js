@@ -23,6 +23,7 @@
     resetCard(); identityContext = '';
     showPanel('tournament-panel');
     $('#stage-board').replaceChildren();
+    $('#playoffs-board').replaceChildren();
     csrf = ''; state = null; draft = null;
     $('#admin-workspace').hidden = true; $('#login-panel').hidden = false; $('#logout').hidden = true;
     $('#match-preview').replaceChildren(); $('#roster-fields').replaceChildren(); $('#published-results').replaceChildren();
@@ -200,6 +201,121 @@
     }
     stageCount();
   }
+  function playoffMatch(match) {
+    const round = match.round ? 'Round ' + match.round + (match.number ? ' · Game ' + match.number : '') : 'Final';
+    const form = element('form', 'stage-match playoff-editor');
+    form.dataset.series = match.id;
+    form.setAttribute('aria-label', match.bracket + ' ' + round);
+    const heading = element('div', 'stage-meta');
+    const result = element('span', match.winner ? 'stage-won' : '',
+      match.winner ? names.get(match.winner) + ' won' : 'Pending');
+    result.setAttribute('role', 'status');
+    heading.append(element('strong', '', round + ' · BO' + match.bestOf), result);
+    const feedback = element('p', 'stage-error');
+    feedback.setAttribute('role', 'alert');
+    const teams = element('div', 'playoff-teams');
+    const [home, away] = [match.home, match.away].map((id, i) => {
+      const label = element('label', '', 'Team ' + (i + 1) + (match.auto[i] ? ' · From bracket' : ''));
+      const select = element('select');
+      select.append(option('', 'TBD'));
+      for (const team of state.tournament.teams) select.append(option(team.id, team.name));
+      select.value = id || '';
+      select.disabled = match.auto[i];
+      select.addEventListener('change', () => { scoreOptions(); sync(); });
+      label.append(select);
+      teams.append(label);
+      return select;
+    });
+    const scoreLabel = element('label', '', 'Winner and final score');
+    const score = element('select');
+    scoreLabel.append(score);
+    const actions = element('div', 'stage-actions');
+    const reset = element('button', 'stage-reset');
+    reset.type = 'button';
+    const save = element('button', 'stage-save', 'Publish');
+    save.type = 'submit';
+    actions.append(reset, save);
+    const publishedScore = match.score?.join('-') || '';
+    function scoreOptions() {
+      score.replaceChildren(option('', 'Pending'));
+      score.disabled = !home.value || !away.value || home.value === away.value;
+      if (score.disabled) return;
+      const wins = (match.bestOf + 1) / 2;
+      for (const team of [home, away]) {
+        for (let losses = 0; losses < wins; losses++) {
+          const value = team === home ? [wins, losses] : [losses, wins];
+          score.append(option(value.join('-'), names.get(team.value) + ' wins ' + wins + '–' + losses));
+        }
+      }
+      if (home.value === match.home && away.value === match.away) score.value = publishedScore;
+    }
+    function dirty() {
+      return (home.value || null) !== match.home || (away.value || null) !== match.away || score.value !== publishedScore;
+    }
+    function sync() {
+      const duplicate = home.value && home.value === away.value;
+      feedback.textContent = duplicate ? 'Choose two different teams.' : '';
+      save.disabled = !dirty() || !!duplicate;
+      reset.disabled = !dirty() && !match.winner;
+      reset.textContent = dirty() ? 'Reset pick' : 'Reset result';
+    }
+    async function publish(value) {
+      const board = $('#playoffs-board');
+      if (board.inert) return;
+      const current = state.tournament.playoffs;
+      const data = { revision: current.revision, home: home.value || null, away: away.value || null,
+        score: value ? value.split('-').map(Number) : null };
+      const winner = data.score && (data.score[0] > data.score[1] ? data.home : data.away);
+      if (match.winner && (winner !== match.winner || data.home !== match.home || data.away !== match.away) &&
+          !confirm((winner ? 'Change' : 'Reset') + ' this result? Later results will be cleared wherever the teams change.')) return;
+      board.inert = true;
+      feedback.textContent = '';
+      try {
+        const next = await api('playoffs/' + match.id, { method: 'PUT', body: JSON.stringify(data) });
+        state.tournament.playoffs = next;
+        // Leave unsaved picks in unrelated series alone.
+        for (const updated of next.matches) {
+          const previous = current.matches.find(item => item.id === updated.id);
+          if (JSON.stringify(previous) === JSON.stringify(updated)) continue;
+          const replacement = playoffMatch(updated);
+          board.querySelector('[data-series="' + updated.id + '"]').replaceWith(replacement);
+          if (updated.id === match.id && !updated.winner) replacement.querySelector('[role=status]').textContent = 'Published · Pending';
+        }
+      } catch (error) {
+        feedback.textContent = error.message;
+      } finally { board.inert = false; }
+    }
+    score.addEventListener('change', sync);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!save.disabled) publish(score.value);
+    });
+    reset.addEventListener('click', () => {
+      if (!dirty()) return publish('');
+      home.value = match.home || '';
+      away.value = match.away || '';
+      scoreOptions();
+      sync();
+    });
+    form.append(heading, teams, scoreLabel, actions, feedback);
+    scoreOptions();
+    sync();
+    return form;
+  }
+  function renderPlayoffs() {
+    const board = $('#playoffs-board');
+    board.replaceChildren();
+    const sections = new Map();
+    for (const match of state.tournament.playoffs.matches) {
+      if (!sections.has(match.bracket)) {
+        const section = element('section', 'stage-group');
+        section.append(element('h3', '', match.bracket));
+        sections.set(match.bracket, section);
+        board.append(section);
+      }
+      sections.get(match.bracket).append(playoffMatch(match));
+    }
+  }
   function rosterForm() {
     const target = $('#roster-fields'); target.replaceChildren();
     state.tournament.teams.forEach(team => {
@@ -224,7 +340,7 @@
     state.tournament.fixtures.forEach(f => $('#fixture-select').append(option(f.id,
       f.id.toUpperCase() + ' · ' + names.get(f.home) + ' vs ' + names.get(f.away))));
     $('#fixture-select').value = selected;
-    renderStage(); publishedList(); rosterForm(); updateFixture();
+    renderStage(); renderPlayoffs(); publishedList(); rosterForm(); updateFixture();
     $('#login-panel').hidden = true; $('#admin-workspace').hidden = false; $('#logout').hidden = false;
   }
   function updatePreview() {
