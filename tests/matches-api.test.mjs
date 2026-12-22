@@ -280,9 +280,9 @@ test('group stage exposes only the six ordered pairings and validates admin winn
   const { body, response } = await call('/api/groups');
   assert.equal(response.headers.get('access-control-allow-origin'), '*');
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(body.groups.map(g => [g.id, ...g.matches.map(m => [m.home, m.away])]), [
-    ['A', ['apex', 'kneegrow'], ['apex', 'kat-and-friends'], ['kneegrow', 'kat-and-friends']],
-    ['B', ['baddiengan', 'scourge'], ['baddiengan', 'wraith'], ['scourge', 'wraith']]
+  assert.deepEqual(body.groups.map(g => [g.id, ...g.matches.map(m => [m.fixtureId, m.home, m.away])]), [
+    ['A', ['r1-m3', 'apex', 'kat-and-friends'], ['r2-m3', 'kat-and-friends', 'kneegrow'], ['r4-m2', 'kneegrow', 'apex']],
+    ['B', ['r2-m1', 'baddiengan', 'wraith'], ['r4-m3', 'baddiengan', 'scourge'], ['r1-m1', 'wraith', 'scourge']]
   ]);
   const matches = body.groups.flatMap(g => g.matches);
   assert.ok(matches.every(m => m.winner === null));
@@ -294,7 +294,7 @@ test('group stage exposes only the six ordered pairings and validates admin winn
   assert.equal((await call(url, 'PUT', selection, { 'X-CSRF-Token': 'wrong' })).response.status, 403);
   assert.equal((await call(url, 'PUT', selection, { Origin: 'https://example.org' })).response.status, 403);
   assert.equal((await call('/api/admin/groups/r3-m1', 'PUT', selection)).response.status, 404);
-  for (const winner of ['wraith', 'kat-and-friends', '', 0, undefined]) {
+  for (const winner of ['wraith', 'kneegrow', '', 0, undefined]) {
     assert.equal((await call(url, 'PUT', { ...selection, winner })).response.status, 400);
   }
   for (const match of matches) {
@@ -304,10 +304,11 @@ test('group stage exposes only the six ordered pairings and validates admin winn
   const live = (await call('/api/groups')).body.groups;
   assert.ok(live.flatMap(g => g.matches).every(m => m.winner === m.home));
   assert.deepEqual((await call('/api/admin/state')).body.tournament.groups, live);
-  assert.equal((await call(url, 'PUT', { winner: 'kneegrow', previous: null })).response.status, 409);
-  assert.equal((await call(url, 'PUT', { winner: 'kneegrow', previous: 'apex' })).response.status, 200);
-  assert.equal((await call('/api/groups')).body.groups[0].matches[0].winner, 'kneegrow');
-  assert.equal((await call(url, 'PUT', { winner: null, previous: 'kneegrow' })).response.status, 200);
+  const opponent = matches[0].away;
+  assert.equal((await call(url, 'PUT', { winner: opponent, previous: null })).response.status, 409);
+  assert.equal((await call(url, 'PUT', { winner: opponent, previous: 'apex' })).response.status, 200);
+  assert.equal((await call('/api/groups')).body.groups[0].matches[0].winner, opponent);
+  assert.equal((await call(url, 'PUT', { winner: null, previous: opponent })).response.status, 200);
   assert.equal((await call('/api/groups')).body.groups[0].matches[0].winner, null);
   assert.deepEqual((await call('/api/results')).body.results, {});
 });

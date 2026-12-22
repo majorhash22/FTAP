@@ -42,7 +42,7 @@ Select **Groups** in the homepage navigation or open `./#groups`. Each team link
 | Kneegrow | Scourge |
 | Kat and Friends | Team Wraith |
 
-Group membership and order are defined in the two lists under `#groups` in `index.html`. Keep each team link pointed at the matching roster slide. Each group plays 1 vs 2, 1 vs 3, then 2 vs 3. The homepage reads `/api/groups` and updates match winners and win–loss records every 15 seconds while the section is in view. See [ADMIN.md](ADMIN.md) to publish or correct a winner.
+Group membership and team numbers follow the two lists under `#groups` in `index.html`. The game order in `server/domain.mjs` uses these numbers. Group A plays 1 vs 3, 3 vs 2, then 2 vs 1. Group B plays 1 vs 3, 1 vs 2, then 3 vs 2. The homepage reads `/api/groups` and updates match winners and win–loss records every 15 seconds while the section is in view. See [ADMIN.md](ADMIN.md) to publish or correct a winner.
 
 ## Make it yours
 

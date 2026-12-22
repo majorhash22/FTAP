@@ -70,8 +70,11 @@ export function loadTournament(root) {
     .map(([, id, list]) => {
       const members = [...list.matchAll(/class="group-team team-([a-z-]+)"/g)].map(match => match[1]);
       requireValue(members.length === 3, 'Each group must have three teams.', 500);
-      const matches = [[0, 1], [0, 2], [1, 2]].map(([i, j]) => {
-        const home = members[i], away = members[j];
+      const [first, second, third] = members;
+      const games = id === 'A'
+        ? [[first, third], [third, second], [second, first]]
+        : [[first, third], [first, second], [third, second]];
+      const matches = games.map(([home, away]) => {
         const fixture = fixtures.find(f => (f.home === home && f.away === away) || (f.home === away && f.away === home));
         requireValue(fixture, 'Unknown group pairing.', 500);
         return { fixtureId: fixture.id, home, away };
