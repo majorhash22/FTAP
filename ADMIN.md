@@ -19,7 +19,7 @@ Use the same hostname and port as PUBLIC_ORIGIN. The default is 127.0.0.1, rathe
 
 ## Tournament Management
 
-Sign in and open **Tournament Management**. Select a team in the relevant match and click **Publish winner**. This works for private lobbies without a match ID. Choose the other team and click **Update winner** to correct a mistake, or confirm **Clear result** to return the game to pending. If another admin changed the same result first, refresh before trying again.
+Sign in and open **Tournament Management**. Select a team in the relevant match and click **Publish winner**. This works for private lobbies without a match ID. **Reset pick** discards an unsaved selection and restores the last published winner, if any. To correct a published win, choose the other team and click **Update winner**. To return just that game to pending, click **Reset result** and confirm. If another admin changed the same result first, refresh before trying again.
 
 The homepage **Groups** section shows match winners and team records in the original team order. It refreshes every 15 seconds while visible. The six results are stored independently in SQLite. Saving or removing an imported MVP result does not change them.
 

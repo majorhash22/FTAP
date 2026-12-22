@@ -66,7 +66,9 @@
 .stage-choice:has(:checked){border-color:#82c89d;background:#19372e;color:#c5f7d6}
 .stage-choice:has(:focus-visible){outline:2px solid #fff;outline-offset:3px}
 .stage-actions button{min-height:40px;cursor:pointer}
-.stage-clear{border:0;padding:0;font-size:12px;text-decoration:underline;background:transparent;color:var(--muted)}
+.stage-reset{border:1px solid #68737a;padding:8px 12px;font-size:12px;font-weight:600;background:transparent;color:var(--text)}
+.stage-reset:hover:enabled{border-color:var(--accent-bright);color:#ffb4a9}
+.stage-reset:disabled{border-color:#303c42;color:#95a1a7;cursor:default}
 .stage-save{padding:9px 15px;background:var(--accent);border:1px solid transparent;margin-left:auto;color:white}
 .stage-save:hover:enabled{background:#d95140}
 .stage-save:disabled{color:#95a1a7;background:#20282d;border-color:#303c42;cursor:default}

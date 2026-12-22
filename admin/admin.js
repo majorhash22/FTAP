@@ -120,10 +120,10 @@
     const choices = element('div', 'stage-choices');
     const save = element('button', 'stage-save');
     save.type = 'submit';
-    const clear = element('button', 'stage-clear', 'Clear result');
-    clear.type = 'button';
+    const reset = element('button', 'stage-reset');
+    reset.type = 'button';
     const actions = element('div', 'stage-actions');
-    actions.append(clear, save);
+    actions.append(reset, save);
     const inputs = [match.home, match.away].map(id => {
       const team = teams.get(id);
       const option = element('label', 'stage-choice');
@@ -137,18 +137,22 @@
       radio.addEventListener('change', sync);
       return radio;
     });
+    function restoreSelection() {
+      inputs.forEach(input => { input.checked = input.value === match.winner; });
+    }
     function sync() {
       const selected = form.elements.winner.value;
       result.textContent = match.winner ? names.get(match.winner) + ' won' : 'Pending';
       result.classList.toggle('stage-won', !!match.winner);
       save.disabled = !selected || selected === match.winner;
       save.textContent = match.winner ? 'Update winner' : 'Publish winner';
-      clear.hidden = !match.winner;
+      reset.disabled = !selected && !match.winner;
+      reset.textContent = match.winner && selected === match.winner ? 'Reset result' : 'Reset pick';
     }
     async function publish(winner) {
       feedback.textContent = '';
       result.textContent = 'Saving…';
-      save.disabled = clear.disabled = true;
+      save.disabled = reset.disabled = true;
       inputs.forEach(input => { input.disabled = true; });
       try {
         const saved = await api('groups/' + match.fixtureId, {
@@ -156,14 +160,13 @@
         });
         if (!form.isConnected) return;
         match.winner = saved.winner;
-        inputs.forEach(input => { input.checked = input.value === saved.winner; });
+        restoreSelection();
         stageCount();
       } catch (error) {
         if (!state) { status(error.message, 'error'); return; }
         feedback.textContent = error.message;
       } finally {
         inputs.forEach(input => { input.disabled = false; });
-        clear.disabled = false;
         sync();
       }
     }
@@ -171,8 +174,15 @@
       event.preventDefault();
       if (!save.disabled) publish(form.elements.winner.value);
     });
-    clear.addEventListener('click', () => {
-      if (confirm('Remove the published result for ' + label + '?')) publish(null);
+    reset.addEventListener('click', () => {
+      if (form.elements.winner.value !== match.winner) {
+        restoreSelection();
+        feedback.textContent = '';
+        sync();
+        return;
+      }
+      if (match.winner && confirm('Reset ' + label + ' to pending? This removes the published win for ' +
+          names.get(match.winner) + ' and updates both teams’ records on the homepage.')) publish(null);
     });
     form.append(heading, choices, actions, feedback);
     sync();
