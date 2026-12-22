@@ -256,7 +256,7 @@ test('public groups link to the correct rosters and legacy match URLs lead to gr
   const page = await (await call('/')).response.text();
   assert.match(page, /href="#groups">Groups<\/a>/);
   assert.doesNotMatch(page, /href="matches\/|round-robin|checkin\.js/i);
-  const groups = [...page.matchAll(/<h3 id="group-\d">(Group \d)<\/h3>\s*<ul>([\s\S]*?)<\/ul>/g)];
+  const groups = [...page.matchAll(/<h3 id="group-\d">(Group [AB])<\/h3>\s*<ul>([\s\S]*?)<\/ul>/g)];
   const rosters = new Map([...page.matchAll(/<article class="team-slide [^"]+" id="([^"]+)"[^>]*>[\s\S]*?<h3>([^<]+)<\/h3>/g)]
     .map(([, id, name]) => [id, name]));
   assert.deepEqual(groups.map(([, title, list]) => {
@@ -266,14 +266,50 @@ test('public groups link to the correct rosters and legacy match URLs lead to gr
     });
     return [title, ...teams];
   }), [
-    ['Group 1', 'Apex', 'Kneegrow', 'Kat and Friends'],
-    ['Group 2', 'Team Baddiengan', 'Scourge', 'Team Wraith']
+    ['Group A', 'Apex', 'Kneegrow', 'Kat and Friends'],
+    ['Group B', 'Team Baddiengan', 'Scourge', 'Team Wraith']
   ]);
   const legacy = await (await call('/matches/')).response.text();
   assert.match(legacy, /http-equiv="refresh" content="0; url=\.\.\/#groups"/);
   assert.doesNotMatch(legacy, /<details|matches\.js/);
   assert.equal(new Set(app.tournament.fixtures.map(f => f.id)).size, 15);
   assert.equal(app.tournament.teams.flatMap(team => team.players).length, 35);
+});
+test('group stage exposes only the six ordered pairings and validates admin winner changes', async t => {
+  const { call, login } = fixture(t);
+  const { body, response } = await call('/api/groups');
+  assert.equal(response.headers.get('access-control-allow-origin'), '*');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(body.groups.map(g => [g.id, ...g.matches.map(m => [m.home, m.away])]), [
+    ['A', ['apex', 'kneegrow'], ['apex', 'kat-and-friends'], ['kneegrow', 'kat-and-friends']],
+    ['B', ['baddiengan', 'scourge'], ['baddiengan', 'wraith'], ['scourge', 'wraith']]
+  ]);
+  const matches = body.groups.flatMap(g => g.matches);
+  assert.ok(matches.every(m => m.winner === null));
+  assert.equal(new Set(matches.map(m => m.fixtureId)).size, 6);
+  const url = '/api/admin/groups/' + matches[0].fixtureId;
+  const selection = { previous: null, winner: 'apex' };
+  assert.equal((await call(url, 'PUT', selection)).response.status, 401);
+  await login();
+  assert.equal((await call(url, 'PUT', selection, { 'X-CSRF-Token': 'wrong' })).response.status, 403);
+  assert.equal((await call(url, 'PUT', selection, { Origin: 'https://example.org' })).response.status, 403);
+  assert.equal((await call('/api/admin/groups/r3-m1', 'PUT', selection)).response.status, 404);
+  for (const winner of ['wraith', 'kat-and-friends', '', 0, undefined]) {
+    assert.equal((await call(url, 'PUT', { ...selection, winner })).response.status, 400);
+  }
+  for (const match of matches) {
+    const result = await call('/api/admin/groups/' + match.fixtureId, 'PUT', { winner: match.home, previous: null });
+    assert.equal(result.response.status, 200);
+  }
+  const live = (await call('/api/groups')).body.groups;
+  assert.ok(live.flatMap(g => g.matches).every(m => m.winner === m.home));
+  assert.deepEqual((await call('/api/admin/state')).body.tournament.groups, live);
+  assert.equal((await call(url, 'PUT', { winner: 'kneegrow', previous: null })).response.status, 409);
+  assert.equal((await call(url, 'PUT', { winner: 'kneegrow', previous: 'apex' })).response.status, 200);
+  assert.equal((await call('/api/groups')).body.groups[0].matches[0].winner, 'kneegrow');
+  assert.equal((await call(url, 'PUT', { winner: null, previous: 'kneegrow' })).response.status, 200);
+  assert.equal((await call('/api/groups')).body.groups[0].matches[0].winner, null);
+  assert.deepEqual((await call('/api/results')).body.results, {});
 });
 test('blocks server code, environment files, database paths, traversal, and unknown write routes', async t => {
   const app = fixture(t);
@@ -292,12 +328,14 @@ test('persists published results across database reopening and revokes sessions 
   const first = createApplication({ root, origin, database, passwordHash });
   const game = normalizeMatch(sample(), '123456789', constants);
   first.store.publish({ ...game, fixtureId: 'r1-m1', winner: 'wraith' }, false, Date.now());
+  first.store.setGroupWinner('r1-m1', 'scourge', null, Date.now());
   newSession(first.store, Date.now());
   assert.equal(first.store.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n, 1);
   first.close();
   const second = createApplication({ root, origin, database, passwordHash });
   try {
     assert.equal(second.store.results()['r1-m1'].matchId, '123456789');
+    assert.equal(second.store.groupWinners().get('r1-m1'), 'scourge');
     assert.equal(second.store.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n, 0);
   } finally {
     second.close();

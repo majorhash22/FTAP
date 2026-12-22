@@ -21,13 +21,19 @@ export function createApplication(config) {
   const attempts = new Map();
   const rootFiles = new Set(['index.html', 'routes.js', 'styles.css', 'app.js', 'community.js', 'teams.css',
     'matches.css', 'matches.js', 'match-data.js', 'match-data.css', 'trophy.js', 'trophy.css',
-    'checkin.css', 'checkin.js', 'checkin-data.js', 'mvp-card.js', 'mvp-card.css']);
+    'checkin.css', 'checkin.js', 'checkin-data.js', 'mvp-card.js', 'mvp-card.css', 'groups.js']);
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
   function json(value, status = 200, extra = {}) {
     return new Response(JSON.stringify(value), { status, headers: {
       'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra
     } });
+  }
+  function groupStage() {
+    const winners = store.groupWinners();
+    return tournament.groups.map(({ id, matches }) => ({
+      id, matches: matches.map(match => ({ ...match, winner: winners.get(match.fixtureId) ?? null }))
+    }));
   }
   function limit(key, count, period) {
     const now = clock(), row = attempts.get(key);
@@ -65,6 +71,7 @@ export function createApplication(config) {
   async function api(request, clientIp) {
     const url = new URL(request.url), route = url.pathname;
     if (request.method === 'GET' && route === '/api/health') return json({ ok: true, adminConfigured: Boolean(config.passwordHash) });
+    if (request.method === 'GET' && route === '/api/groups') return json({ groups: groupStage() }, 200, { 'Access-Control-Allow-Origin': '*' });
     if (request.method === 'GET' && route === '/api/results') return json({ results: store.results() }, 200, { 'Access-Control-Allow-Origin': '*' });
     if (request.method === 'OPTIONS' && ['/api/checkin', '/api/checkin/confirm'].includes(route)) return new Response(null, { status: 204 });
     if (request.method === 'GET' && route === '/api/checkin') return json(checkinState(store, checkinTournament, clock()));
@@ -133,7 +140,17 @@ export function createApplication(config) {
     }
     if (request.method === 'GET' && route === '/api/admin/state') {
       const published = Object.values(store.results()).map(({ fixtureId, matchId, winner, mvp, mvpCard, updatedAt }) => ({ fixtureId, matchId, winner, mvp, mvpCard, updatedAt }));
-      return json({ tournament, bindings: store.bindings(tournament), published });
+      return json({ tournament: { ...tournament, groups: groupStage() }, bindings: store.bindings(tournament), published });
+    }
+    if (request.method === 'PUT' && route.startsWith('/api/admin/groups/')) {
+      const fixtureId = route.slice('/api/admin/groups/'.length);
+      const match = tournament.groups.flatMap(group => group.matches).find(item => item.fixtureId === fixtureId);
+      requireValue(match, 'Unknown group match.', 404);
+      const data = await body(request);
+      const valid = [match.home, match.away, null];
+      requireValue(valid.includes(data?.winner) && valid.includes(data?.previous), 'Choose a team playing in this match.');
+      store.setGroupWinner(fixtureId, data.winner, data.previous, clock());
+      return json({ winner: data.winner });
     }
     if (request.method === 'PUT' && route === '/api/admin/roster') {
       const data = await body(request);

@@ -235,6 +235,24 @@
 .group-team::after{content:"";flex:none;margin-left:auto;width:9px;height:9px;border:solid #abb1b4;border-width:1px 1px 0 0;transform:rotate(45deg)}
 .group-team:is(:hover,:focus-visible)::before{opacity:.32}
 .group-team:is(:hover,:focus-visible)::after{border-color:var(--accent)}
+#groups-status{min-height:1.65em;margin-top:12px;font-size:14px}
+.group-record{margin-left:auto;white-space:nowrap;color:#ced7db;font:600 13px/1.4 var(--sans);font-variant-numeric:tabular-nums}
+.group-team:has(.group-record)::after{margin-left:0}
+.group-games{list-style:none;margin:20px 0 0;padding:0;border-top:1px solid var(--border)}
+.group-games li{display:grid;grid-template-columns:28px minmax(0,1fr) 26px minmax(0,1fr);align-items:center;gap:10px;min-height:62px;border-bottom:1px solid var(--border);padding:10px 8px}
+.group-number,.group-vs{font:600 11px/1.5 var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.group-vs{text-align:center}
+.group-side{display:flex;align-items:center;gap:9px;font-size:14px;line-height:1.4}
+.group-side:nth-child(2){flex-direction:row-reverse;text-align:right}
+.group-winner{color:#abebbf;font-weight:600}
+.group-win-mark{font-size:10px;text-transform:uppercase;letter-spacing:.1em;padding:3px 6px;border:1px solid #407859;background:#192e25}
+@media(max-width:1100px){
+  .group-games li{padding-inline:0;gap:4px;grid-template-columns:20px minmax(0,1fr) 22px minmax(0,1fr)}
+  .group-games .group-side{flex-direction:column;align-items:start;gap:4px;font-size:13px}
+  .group-games .group-side:nth-child(2){align-items:end}
+  .group-team:has(.group-record){gap:10px;padding-inline:10px;font-size:16px}
+  .group-record{font-size:11px}
+}
 @media(max-width:900px){
   .group-team{padding:10px 16px}
   .group-team img{width:48px;height:48px}

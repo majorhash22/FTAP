@@ -13,6 +13,7 @@ export function openStore(filename) {
     'CREATE TABLE IF NOT EXISTS bindings (roster_key TEXT PRIMARY KEY, account_id TEXT NOT NULL UNIQUE);',
     'CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, match_id TEXT NOT NULL, payload TEXT NOT NULL, created INTEGER NOT NULL);',
     'CREATE TABLE IF NOT EXISTS results (fixture_id TEXT PRIMARY KEY, match_id TEXT NOT NULL UNIQUE, payload TEXT NOT NULL, updated INTEGER NOT NULL);',
+    'CREATE TABLE IF NOT EXISTS group_winners (fixture_id TEXT PRIMARY KEY, winner TEXT NOT NULL);',
     'CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, payload TEXT NOT NULL, expires INTEGER NOT NULL);',
     'CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, action TEXT NOT NULL, fixture_id TEXT, match_id TEXT, created INTEGER NOT NULL);',
     'CREATE TABLE IF NOT EXISTS checkin_codes (event_id TEXT NOT NULL, roster_key TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE, confirmed_at INTEGER, PRIMARY KEY(event_id,roster_key));'
@@ -46,6 +47,22 @@ export function openStore(filename) {
       const row = db.prepare('SELECT * FROM drafts WHERE id=? AND created>?').get(id, now - 86400000);
       if (!row) throw new AppError(404, 'This import preview expired. Import the match again.');
       return JSON.parse(row.payload);
+    },
+    groupWinners() {
+      return new Map(db.prepare('SELECT fixture_id, winner FROM group_winners').all().map(row => [row.fixture_id, row.winner]));
+    },
+    setGroupWinner(fixtureId, winner, previous, now) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const current = db.prepare('SELECT winner FROM group_winners WHERE fixture_id=?').get(fixtureId)?.winner ?? null;
+        if (current !== previous) throw new AppError(409, 'This result changed elsewhere. Refresh before editing it.');
+        if (winner === null) db.prepare('DELETE FROM group_winners WHERE fixture_id=?').run(fixtureId);
+        else db.prepare('INSERT INTO group_winners VALUES (?, ?) ON CONFLICT(fixture_id) DO UPDATE SET winner=excluded.winner')
+          .run(fixtureId, winner);
+        db.prepare('INSERT INTO audit (action,fixture_id,created) VALUES (?,?,?)')
+          .run(winner ? 'group-win:' + winner : 'group-clear', fixtureId, now);
+        db.exec('COMMIT');
+      } catch (error) { db.exec('ROLLBACK'); throw error; }
     },
     results() {
       return Object.fromEntries(db.prepare('SELECT * FROM results ORDER BY fixture_id').all()

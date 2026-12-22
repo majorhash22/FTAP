@@ -36,13 +36,13 @@ The extracted FTAP-Website folder is the complete website. To put it on static h
 
 Select **Groups** in the homepage navigation or open `./#groups`. Each team links to its roster. Old `/matches/` bookmarks forward to the groups section.
 
-| Group 1 | Group 2 |
+| Group A | Group B |
 | --- | --- |
 | Apex | Team Baddiengan |
 | Kneegrow | Scourge |
 | Kat and Friends | Team Wraith |
 
-Group membership and order are defined in the two lists under `#groups` in `index.html`. Keep each team link pointed at the matching roster slide. The existing fixture IDs in `server/domain.mjs` preserve saved results and admin imports independently of the public groups.
+Group membership and order are defined in the two lists under `#groups` in `index.html`. Keep each team link pointed at the matching roster slide. Each group plays 1 vs 2, 1 vs 3, then 2 vs 3. The homepage reads `/api/groups` and updates match winners and win–loss records every 15 seconds while the section is in view. See [ADMIN.md](ADMIN.md) to publish or correct a winner.
 
 ## Make it yours
 

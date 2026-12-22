@@ -64,7 +64,23 @@ export function loadTournament(root) {
   }
   requireValue(fixtures.length === 15 && teams.size === 6 && [...teams.values()].every(team => team.players.length >= 5),
     'Tournament fixtures or roster could not be loaded.', 500);
-  return { fixtures, teams: [...teams.values()] };
+  // Team numbers follow the public roster links. Match the pair to its stable
+  // fixture ID even when the older import fixture lists the sides in reverse.
+  const groups = [...rosterHTML.matchAll(/<h3 id="group-\d">Group ([AB])<\/h3>\s*<ul>([\s\S]*?)<\/ul>/g)]
+    .map(([, id, list]) => {
+      const members = [...list.matchAll(/class="group-team team-([a-z-]+)"/g)].map(match => match[1]);
+      requireValue(members.length === 3, 'Each group must have three teams.', 500);
+      const matches = [[0, 1], [0, 2], [1, 2]].map(([i, j]) => {
+        const home = members[i], away = members[j];
+        const fixture = fixtures.find(f => (f.home === home && f.away === away) || (f.home === away && f.away === home));
+        requireValue(fixture, 'Unknown group pairing.', 500);
+        return { fixtureId: fixture.id, home, away };
+      });
+      return { id, members, matches };
+    });
+  requireValue(groups.map(group => group.id).join('') === 'AB' && new Set(groups.flatMap(group => group.members)).size === 6,
+    'Check the group assignments in index.html.', 500);
+  return { fixtures, teams: [...teams.values()], groups };
 }
 const numberOrNull = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 const iconRoot = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/';

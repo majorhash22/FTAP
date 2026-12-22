@@ -17,13 +17,19 @@ Open http://127.0.0.1:3000/admin/ and sign in. The public groups are at http://1
 
 Use the same hostname and port as PUBLIC_ORIGIN. The default is 127.0.0.1, rather than localhost, so session and request-origin validation are predictable.
 
-## Import and publish
+## Tournament Management
+
+Sign in and open **Tournament Management**. Select a team in the relevant match and click **Publish winner**. This works for private lobbies without a match ID. Choose the other team and click **Update winner** to correct a mistake, or confirm **Clear result** to return the game to pending. If another admin changed the same result first, refresh before trying again.
+
+The homepage **Groups** section shows match winners and team records in the original team order. It refreshes every 15 seconds while visible. The six results are stored independently in SQLite. Saving or removing an imported MVP result does not change them.
+
+## MVP Card Creation
 
 1. In **Roster account IDs**, optionally save each player's numeric Dota Friend ID, Steam64 ID, or numeric steamcommunity.com/profiles/ URL. Vanity URLs need a numeric ID instead.
 2. Enter a completed Dota match ID and select **Fetch match**.
 3. When at least three known players on each side identify different roster teams, the portal selects their fixture and sides automatically. Otherwise, select the fixture and the team that played Radiant; Dire is its opponent.
 4. Review the API-reported winner, suggested MVP, heroes, final inventory, backpack, neutral item, and player statistics.
-5. Select **Publish result**. The saved result is available through `/api/results`. The homepage shows the tournament groups only.
+5. Select **Publish result** to save the imported game and MVP through `/api/results`. Publish group wins separately in **Tournament Management**.
 
 Each existing round-robin fixture represents **one completed 5v5 game**. Multi-game BO2/BO3 aggregation is not included; this follows the current one-game fixture model.
 

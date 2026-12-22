@@ -5,12 +5,24 @@
   let csrf = '', state = null, draft = null;
   let identityContext = '', cardEpoch = 0, currentCard = null, currentCanvas = null;
   const names = new Map();
+  function showPanel(id) {
+    for (const button of document.querySelectorAll('.desk-nav button')) {
+      const target = button.getAttribute('aria-controls');
+      button.setAttribute('aria-pressed', String(target === id));
+      document.getElementById(target).hidden = target !== id;
+    }
+  }
+  for (const button of document.querySelectorAll('.desk-nav button')) {
+    button.addEventListener('click', () => showPanel(button.getAttribute('aria-controls')));
+  }
   function status(message, kind = '') {
     $('#admin-status').textContent = message;
     $('#admin-status').dataset.state = kind;
   }
   function signOutView() {
     resetCard(); identityContext = '';
+    showPanel('tournament-panel');
+    $('#stage-board').replaceChildren();
     csrf = ''; state = null; draft = null;
     $('#admin-workspace').hidden = true; $('#login-panel').hidden = false; $('#logout').hidden = true;
     $('#match-preview').replaceChildren(); $('#roster-fields').replaceChildren(); $('#published-results').replaceChildren();
@@ -91,6 +103,93 @@
       actions.append(remove); row.append(copy, actions); target.append(row);
     });
   }
+  function stageCount() {
+    const matches = state.tournament.groups.flatMap(group => group.matches);
+    $('#stage-count').textContent = matches.filter(match => match.winner).length + ' of ' + matches.length + ' complete';
+  }
+  function stageMatch(match, groupId, number, teams) {
+    const label = 'Group ' + groupId + ' match ' + number;
+    const form = element('form', 'stage-match');
+    form.setAttribute('aria-label', label);
+    const heading = element('div', 'stage-meta');
+    const result = element('span');
+    result.setAttribute('role', 'status');
+    const feedback = element('p', 'stage-error');
+    feedback.setAttribute('role', 'alert');
+    heading.append(element('strong', '', 'Match ' + number), result);
+    const choices = element('div', 'stage-choices');
+    const save = element('button', 'stage-save');
+    save.type = 'submit';
+    const clear = element('button', 'stage-clear', 'Clear result');
+    clear.type = 'button';
+    const actions = element('div', 'stage-actions');
+    actions.append(clear, save);
+    const inputs = [match.home, match.away].map(id => {
+      const team = teams.get(id);
+      const option = element('label', 'stage-choice');
+      const radio = element('input');
+      radio.type = 'radio'; radio.name = 'winner'; radio.value = id;
+      radio.checked = match.winner === id;
+      const logo = element('img');
+      logo.alt = ''; logo.src = '../' + team.logo;
+      option.append(radio, logo, element('span', '', team.name));
+      choices.append(option);
+      radio.addEventListener('change', sync);
+      return radio;
+    });
+    function sync() {
+      const selected = form.elements.winner.value;
+      result.textContent = match.winner ? names.get(match.winner) + ' won' : 'Pending';
+      result.classList.toggle('stage-won', !!match.winner);
+      save.disabled = !selected || selected === match.winner;
+      save.textContent = match.winner ? 'Update winner' : 'Publish winner';
+      clear.hidden = !match.winner;
+    }
+    async function publish(winner) {
+      feedback.textContent = '';
+      result.textContent = 'Saving…';
+      save.disabled = clear.disabled = true;
+      inputs.forEach(input => { input.disabled = true; });
+      try {
+        const saved = await api('groups/' + match.fixtureId, {
+          method: 'PUT', body: JSON.stringify({ winner, previous: match.winner })
+        });
+        if (!form.isConnected) return;
+        match.winner = saved.winner;
+        inputs.forEach(input => { input.checked = input.value === saved.winner; });
+        stageCount();
+      } catch (error) {
+        if (!state) { status(error.message, 'error'); return; }
+        feedback.textContent = error.message;
+      } finally {
+        inputs.forEach(input => { input.disabled = false; });
+        clear.disabled = false;
+        sync();
+      }
+    }
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!save.disabled) publish(form.elements.winner.value);
+    });
+    clear.addEventListener('click', () => {
+      if (confirm('Remove the published result for ' + label + '?')) publish(null);
+    });
+    form.append(heading, choices, actions, feedback);
+    sync();
+    return form;
+  }
+  function renderStage() {
+    const teams = new Map(state.tournament.teams.map(team => [team.id, team]));
+    const board = $('#stage-board');
+    board.replaceChildren();
+    for (const group of state.tournament.groups) {
+      const column = element('section', 'stage-group');
+      column.append(element('h3', '', 'Group ' + group.id));
+      group.matches.forEach((match, i) => column.append(stageMatch(match, group.id, i + 1, teams)));
+      board.append(column);
+    }
+    stageCount();
+  }
   function rosterForm() {
     const target = $('#roster-fields'); target.replaceChildren();
     state.tournament.teams.forEach(team => {
@@ -115,7 +214,7 @@
     state.tournament.fixtures.forEach(f => $('#fixture-select').append(option(f.id,
       f.id.toUpperCase() + ' · ' + names.get(f.home) + ' vs ' + names.get(f.away))));
     $('#fixture-select').value = selected;
-    publishedList(); rosterForm(); updateFixture();
+    renderStage(); publishedList(); rosterForm(); updateFixture();
     $('#login-panel').hidden = true; $('#admin-workspace').hidden = false; $('#logout').hidden = false;
   }
   function updatePreview() {
