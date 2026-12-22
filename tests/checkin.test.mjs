@@ -31,12 +31,12 @@ function fixture(t) {
   return { store, issued, call, submit, setTime: value => { now = value; } };
 }
 
-test('includes all 34 current players and four substitutes, grouped alphabetically by team', () => {
+test('includes all 35 current players and five substitutes, grouped alphabetically by team', () => {
   const players = tournament.teams.flatMap(team => team.players);
   assert.equal(tournament.teams.length, 6);
-  assert.equal(players.length, 34);
-  assert.equal(players.filter(player => player.reserve).length, 4);
-  assert.equal(new Set(players.map(player => player.key)).size, 34);
+  assert.equal(players.length, 35);
+  assert.equal(players.filter(player => player.reserve).length, 5);
+  assert.equal(new Set(players.map(player => player.key)).size, 35);
   assert.ok(players.every(player => player.photo.startsWith('assets/') && player.role));
   assert.ok(players.some(player => player.key === 'scourge:toj'));
   assert.ok(players.some(player => player.key === 'kneegrow:lazy'));
@@ -51,6 +51,17 @@ test('Kat captains the Kat and Friends starting five with Yokai as Soft Support'
   assert.equal(players.find(player => player.name === 'Yokai').role, 'Soft Support');
 });
 
+test('Apex keeps its five starters and lists Yasue.康江 as the Safe Lane sixth man', () => {
+  const { players } = tournament.teams.find(team => team.id === 'apex');
+  assert.deepEqual(players.filter(p => !p.reserve).map(p => p.name), ['Haru', 'Zen', 'RueQiea', 'choongiii', 'Suneyo']);
+  const reserves = players.filter(p => p.reserve);
+  assert.equal(reserves.length, 1);
+  assert.deepEqual(reserves[0], {
+    key: 'apex:yasue.康江', name: 'Yasue.康江', team: 'apex',
+    photo: 'assets/optimized/teams/apex/yasue.webp', reserve: true, captain: false, role: 'Safe Lane'
+  });
+});
+
 test('public offline roster exactly matches the actual tournament and December 22 PHT deadline', () => {
   const context = { window: {} };
   vm.runInNewContext(readFileSync(path.join(root, 'checkin-data.js'), 'utf8'), context);
@@ -61,11 +72,11 @@ test('public offline roster exactly matches the actual tournament and December 2
 
 test('issues unique private signatures, stores only hashes, and preserves codes on repeated setup', t => {
   const f = fixture(t);
-  assert.equal(f.issued.length, 34);
-  assert.equal(new Set(f.issued.map(row => row.signature)).size, 34);
+  assert.equal(f.issued.length, 35);
+  assert.equal(new Set(f.issued.map(row => row.signature)).size, 35);
   assert.ok(f.issued.every(row => /^FTAP(?:-[A-F0-9]{4}){5}$/.test(row.signature)));
   const saved = f.store.db.prepare('SELECT * FROM checkin_codes').all();
-  assert.equal(saved.length, 34);
+  assert.equal(saved.length, 35);
   assert.ok(saved.every(row => /^[a-f0-9]{64}$/.test(row.code_hash) && row.confirmed_at === null));
   assert.ok(!JSON.stringify(saved).includes(f.issued[0].signature));
   assert.deepEqual(issueCheckinSignatures(f.store, tournament), []);
