@@ -273,6 +273,19 @@
     "bytes": 30326
   },
   {
+    "source": "assets/teams/apex/yasue.png",
+    "sourceBytes": 2346484,
+    "sourceSHA256": "6cf8886d53f34d855177f29b70ef2330674d358968699c950b5c1dd8b818d850",
+    "sourceWidth": 1254,
+    "sourceHeight": 1254,
+    "hasAlpha": false,
+    "lossless": false,
+    "path": "assets/optimized/teams/apex/yasue.webp",
+    "width": 640,
+    "height": 640,
+    "bytes": 36886
+  },
+  {
     "source": "assets/teams/apex/zen.png",
     "sourceBytes": 2078098,
     "sourceSHA256": "163d1e291bdbe94abef90d18fd4d7150a12c57ec05e1c3ee497189a281a98efe",
