@@ -6,10 +6,10 @@ const winner = id => ({ id });
 const rounds = [
   ['Upper bracket', 1, 1, [['ub1a'], ['ub1b']]],
   ['Upper bracket', 2, 3, [['ub2', winner('ub1a'), winner('ub1b')]]],
-  ['Lower bracket', 1, 1, [['lb1a'], ['lb1b']]],
-  ['Lower bracket', 2, 1, [['lb2a', loser('ub1a'), winner('lb1a')], ['lb2b', loser('ub1b'), winner('lb1b')]]],
-  ['Lower bracket', 3, 3, [['lb3', winner('lb2a'), winner('lb2b')]]],
-  ['Lower bracket', 4, 3, [['lb4', loser('ub2'), winner('lb3')]]],
+  // Keep the stored series IDs stable after removing the old lower opening round.
+  ['Lower bracket', 1, 1, [['lb2a', loser('ub1a')], ['lb2b', loser('ub1b')]]],
+  ['Lower bracket', 2, 1, [['lb3', winner('lb2a'), winner('lb2b')]]],
+  ['Lower bracket', 3, 3, [['lb4', loser('ub2'), winner('lb3')]]],
   ['Grand Finals', null, 5, [['gf', winner('ub2'), winner('lb4')]]]
 ];
 const series = rounds.flatMap(([bracket, round, bestOf, games]) =>
@@ -54,8 +54,10 @@ export function playoffMatches(saved, change = null) {
     const unchanged = home === old.home && away === old.away;
     const score = edit ? edit.score : unchanged ? old.score : null;
     validateScore(score, home, away, game.bestOf);
-    for (const id of [home, away].filter(Boolean)) {
-      const key = (game.round === 1 ? 'opening' : game.bracket + game.round) + '/' + id;
+    for (const [index, id] of [home, away].entries()) {
+      if (!id) continue;
+      // A team can drop from upper to lower round 1, but cannot be seeded twice.
+      const key = (game.round === 1 && !auto[index] ? 'opening' : game.bracket + game.round) + '/' + id;
       requireValue(!entrants.has(key), 'A team cannot occupy two slots in the same round. Check the other pairings.');
       entrants.add(key);
     }

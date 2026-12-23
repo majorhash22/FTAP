@@ -25,9 +25,9 @@ The homepage **Groups** section shows match winners and team records in the orig
 
 ## Playoffs
 
-Open **Playoffs** below **MVP Card Creation**. All 20 slots start as TBD. Select teams and click **Publish** to post a matchup, or also select the winner and final score to post the result. Upper round 1 and lower rounds 1–2 are BO1. Upper round 2 and lower rounds 3–4 are BO3. Grand Finals is BO5.
+Open **Playoffs** below **MVP Card Creation**. All 16 match slots start as TBD. Select teams and click **Publish** to post a matchup, or also select the winner and final score to post the result. Upper round 1 and lower rounds 1–2 are BO1. Upper round 2 and lower round 3 are BO3. Grand Finals is BO5.
 
-The bracket has eight opening slots for six roster teams. Leave unused slots as TBD and assign teams directly to open slots in the next round. Group standings never seed the bracket automatically. An upper round 1 loser drops to the corresponding game in lower round 2. The upper round 2 loser drops to lower round 4. Winners advance automatically.
+Assign four teams to upper round 1 and the other two to **Team 2** in each lower round 1 game. Group standings never seed the bracket automatically. Each upper round 1 loser fills **Team 1** in the corresponding lower round 1 game. The upper round 2 loser drops to lower round 3. Winners advance automatically. The Champion slot follows the Grand Finals winner and returns to TBD if the result is reset.
 
 Slots marked **From bracket** follow their earlier result. To remove a manual assignment, select **TBD** and publish. **Reset pick** discards unsaved changes. **Reset result** asks for confirmation, keeps that matchup and clears any later results whose teams change. The homepage at `/#playoffs` refreshes every 15 seconds while visible.
 

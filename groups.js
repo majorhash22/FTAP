@@ -72,8 +72,11 @@
       });
       node.replaceChildren(...slots);
     }
-    const champion = results.get('gf')?.winner;
-    return champion ? 'Champion · ' + teamNames.get(champion) : matches.filter(m => m.winner).length + ' of 10 series complete';
+    const champion = teamNames.get(results.get('gf')?.winner);
+    const slot = document.querySelector('#playoff-champion');
+    slot.textContent = champion || 'TBD';
+    slot.parentElement.classList.toggle('playoff-winner', !!champion);
+    return champion ? 'Champion · ' + champion : matches.filter(m => m.winner).length + ' of ' + matches.length + ' series complete';
   }
   renderPlayoffs([]);
 

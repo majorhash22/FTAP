@@ -323,10 +323,10 @@ test('blocks server code, environment files, database paths, traversal, and unkn
   assert.equal((await app.call('/matches.js')).response.headers.get('x-content-type-options'), 'nosniff');
   assert.equal((await app.call('/api/results')).response.headers.get('access-control-allow-origin'), '*');
 });
-test('playoffs start with twenty TBD slots and only accept authorized final scores', async t => {
+test('playoffs start with sixteen TBD slots and only accept authorized final scores', async t => {
   const { call, login } = fixture(t);
   const { body: initial } = await call('/api/groups');
-  assert.equal(initial.playoffs.length, 10);
+  assert.equal(initial.playoffs.length, 8);
   assert.ok(initial.playoffs.every(m => [m.home, m.away, m.winner, m.score].every(v => v === null)));
   const html = readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.deepEqual([...html.matchAll(/data-series="(\w+)"/g)].map(m => m[1]), initial.playoffs.map(m => m.id));
@@ -336,13 +336,18 @@ test('playoffs start with twenty TBD slots and only accept authorized final scor
   assert.equal((await call(url, 'PUT', data)).response.status, 401);
   await login();
   const { matches } = (await call('/api/admin/state')).body.tournament.playoffs;
-  assert.deepEqual(matches.map(m => [m.id, m.bestOf]), [
-    ['ub1a', 1], ['ub1b', 1], ['ub2', 3], ['lb1a', 1], ['lb1b', 1],
-    ['lb2a', 1], ['lb2b', 1], ['lb3', 3], ['lb4', 3], ['gf', 5]
+  assert.deepEqual(matches.map(m => [m.id, m.round, m.bestOf]), [
+    ['ub1a', 1, 1], ['ub1b', 1, 1], ['ub2', 2, 3],
+    ['lb2a', 1, 1], ['lb2b', 1, 1], ['lb3', 2, 1], ['lb4', 3, 3], ['gf', null, 5]
   ]);
+  assert.match(html, /data-series="gf"[\s\S]*?<h3>Champion<\/h3>[\s\S]*?id="playoff-champion">TBD</);
   assert.equal((await call(url, 'PUT', data, { 'X-CSRF-Token': 'bad' })).response.status, 403);
   assert.equal((await call(url, 'PUT', data, { Origin: 'https://example.org' })).response.status, 403);
-  assert.equal((await call('/api/admin/playoffs/other', 'PUT', data)).response.status, 404);
+  for (const id of ['other', 'lb1a', 'lb1b']) {
+    assert.equal((await call('/api/admin/playoffs/' + id, 'PUT', data)).response.status, 404);
+  }
+  assert.equal((await call('/api/admin/playoffs/lb3', 'PUT', { ...data, score: [2, 1] })).response.status, 400);
+  assert.equal((await call('/api/admin/playoffs/lb4', 'PUT', data)).response.status, 400);
   for (const invalid of [{ home: null }, { away: 'apex' }, { away: 'other' }, { score: [2, 0] },
     { score: [1, 1] }, { score: [1, -1] }, { score: [0, 0] }, { score: [1, 0.5] }, { score: '1-0' }]) {
     assert.equal((await call(url, 'PUT', { ...data, ...invalid })).response.status, 400);
@@ -350,7 +355,7 @@ test('playoffs start with twenty TBD slots and only accept authorized final scor
   assert.equal((await call('/api/admin/playoffs/gf', 'PUT', { ...data, score: [2, 1] })).response.status, 400);
   assert.equal((await call(url, 'PUT', data)).response.status, 200);
   assert.equal((await call(url, 'PUT', data)).response.status, 409);
-  assert.equal((await call('/api/admin/playoffs/lb1a', 'PUT', { ...data, revision: 1 })).response.status, 400);
+  assert.equal((await call('/api/admin/playoffs/lb2b', 'PUT', { ...data, revision: 1 })).response.status, 400);
   assert.equal((await call('/api/admin/playoffs/ub2', 'PUT', { ...data, home: 'scourge', revision: 1, score: null })).response.status, 400);
   assert.deepEqual((await call('/api/groups')).body.groups, initial.groups);
 });
@@ -370,12 +375,13 @@ test('playoff winners advance, losers drop, and a reset clears only dependent re
   assert.equal(upper.lb2a.home, 'scourge');
   await edit('ub1b', 'kat-and-friends', 'kneegrow', [0, 1]);
   await edit('ub2', 'apex', 'kneegrow', [2, 0]);
-  // With six teams, open slots in round two can be seeded directly.
+  // The two lower starters play the upper round 1 losers.
+  assert.deepEqual(upper.lb2a.auto, [true, false]);
   await edit('lb2a', 'scourge', 'wraith', [1, 0]);
   const lower = await edit('lb2b', 'kat-and-friends', 'baddiengan', [1, 0]);
   assert.deepEqual(lower.lb3.auto, [true, true]);
   assert.equal(lower.lb4.home, 'kneegrow');
-  await edit('lb3', 'scourge', 'kat-and-friends', [1, 2]);
+  await edit('lb3', 'scourge', 'kat-and-friends', [0, 1]);
   await edit('lb4', 'kneegrow', 'kat-and-friends', [2, 1]);
   const final = await edit('gf', 'apex', 'kneegrow', [2, 3]);
   assert.equal(final.gf.winner, 'kneegrow');
@@ -394,13 +400,16 @@ test('playoff winners advance, losers drop, and a reset clears only dependent re
     assert.equal(reset[id].winner, null);
   }
   assert.deepEqual([reset.gf.home, reset.gf.away], [null, null]);
-  const conflict = await call('/api/admin/playoffs/lb1a', 'PUT', { revision, home: 'wraith', away: 'baddiengan', score: [0, 1] });
+  assert.equal((await call('/api/groups')).body.playoffs.at(-1).winner, null);
+  await edit('lb2b', 'kat-and-friends', null, null);
+  await edit('lb2a', 'baddiengan', 'wraith', null);
+  const conflict = await call('/api/admin/playoffs/ub1a', 'PUT', { revision, home: 'apex', away: 'scourge', score: [1, 0] });
   assert.equal(conflict.response.status, 400);
   assert.match(conflict.body.error, /manual assignment/);
-  await edit('lb2a', null, null, null);
-  await edit('lb2b', 'kat-and-friends', null, null);
-  const lowerFirst = await edit('lb1a', 'wraith', 'baddiengan', [0, 1]);
-  assert.equal(lowerFirst.lb2a.away, 'baddiengan');
+  await edit('lb2a', null, 'wraith', null);
+  const restored = await edit('ub1a', 'apex', 'scourge', [1, 0]);
+  assert.equal(restored.lb2a.home, 'scourge');
+  assert.equal(restored.lb2a.away, 'wraith');
 });
 test('persists published results across database reopening and revokes sessions on restart', async t => {
   const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'ftap-api-test-')));
