@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101417">
-  <title>Predictions | Dota Moto · FTAP</title>
+  <title>Perfect Bracket | Dota Moto · FTAP</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="stylesheet" href="../styles.css?v=tournament-1">
-  <link rel="stylesheet" href="picks.css?v=1">
+  <link rel="stylesheet" href="picks.css?v=2">
   <script defer src="../community.js?v=optimized-1"></script>
-  <script type="module" src="picks.js?v=1"></script>
+  <script type="module" src="picks.js?v=2"></script>
 </head>
 <body>
-  <a href="#board" class="skip-link">Skip to picks</a>
+  <a href="#board" class="skip-link">Skip to bracket</a>
   <header class="container mast">
     <a href="../" class="brand-name" aria-label="FTAP home"><span class="brand-ft">FT</span><span class="brand-ap">AP</span></a>
     <a class="back" href="../tournament/#playoffs">← Official bracket</a>
@@ -22,21 +22,23 @@
     <div class="banner">
       <div class="container">
         <p class="section-label">Dota Moto · Year-End Civil War 2026</p>
-        <h1>Predictions</h1>
-        <p>Pick each winner. Make changes until the matchup locks.</p>
+        <h1>Perfect bracket</h1>
+        <p>Predict all eight playoff matchups and winners. Get every one right to win.</p>
       </div>
     </div>
     <div class="container">
-      <nav id="stages" aria-label="Prediction stage">
-        <a href="#groups">Group stage <span id="group-count"></span></a>
-        <a href="#playoffs">Playoffs <span id="playoff-count"></span></a>
-      </nav>
+      <div class="contest-bar">
+        <div><strong id="phase">Playoff predictions</strong>
+          <span id="deadline">Entries close December 26, 2026 at 5:00 PM PHT</span>
+        </div>
+        <div class="clock-block"><span id="time-label">Time left</span><strong id="countdown">—</strong></div>
+      </div>
       <div class="intro">
-        <p id="instructions">Loading matchups…</p>
+        <p id="instructions">Loading bracket…</p>
         <button id="reset" hidden>Discard changes</button>
       </div>
-      <section id="board" aria-label="Pick winners" tabindex="-1"></section>
-      <p id="privacy">FTAP admins can see your Discord username, account ID and submitted picks. Everyone else sees totals for confirmed matchups. All times are in PHT.</p>
+      <section id="board" class="bracket" aria-label="Playoff bracket" tabindex="-1"></section>
+      <p id="privacy">One bracket per roster player, including substitutes. Use your FTAP check-in signature on any device to view or update your entry. Keep it private. Signing in here leaves attendance unchanged.</p>
     </div>
   </main>
   <footer>
@@ -45,10 +47,21 @@
         <strong id="summary"></strong>
         <p id="feedback" role="status"></p>
       </div>
-      <a id="signin" href="/api/predictions/discord" class="button button-primary" hidden>Sign in with Discord</a>
-      <button id="save" class="button button-primary" hidden>Save picks</button>
+      <button id="signin" class="button button-primary" hidden>Enter signature</button>
+      <button id="save" class="button button-primary" hidden>Submit bracket</button>
       <button id="reload" class="button button-outline" hidden>Reload</button>
     </div>
   </footer>
+  <dialog id="access" class="dialog compact-dialog" aria-labelledby="access-title">
+    <button id="cancel" class="dialog-close" type="button" aria-label="Close">×</button>
+    <p class="section-label red-label">Dota Moto · Perfect bracket</p>
+    <h2 id="access-title">Open your bracket</h2>
+    <p>Paste the private signature you received for FTAP check-in. You’ll see your player name before submitting.</p>
+    <form id="login" autocomplete="off" method="dialog">
+      <label>Check-in signature<input id="signature" type="password" autocomplete="off" maxlength="80" placeholder="FTAP-••••-••••-••••-••••-••••" spellcheck="false" required></label>
+      <p id="access-error" role="alert"></p>
+      <button type="submit" class="button button-primary">Open bracket</button>
+    </form>
+  </dialog>
 </body>
 </html>

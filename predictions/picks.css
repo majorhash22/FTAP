@@ -10,30 +10,34 @@ main{flex:1}
 .mast a:hover,.intro button:hover,#logout:hover{color:white}
 .banner{position:relative;background:linear-gradient(90deg,#141b20 4%,#101417df 33%,#10141750 90%),url('../assets/optimized/civilwar-banner.webp') center 43% / cover;border-block:1px solid #45413d;padding:clamp(28px,3vw,46px) 0}
 .section-label{color:var(--gold);font-size:11px}
-h1{font-size:clamp(36px,4.7vw,70px);margin:10px 0;color:#fff7e8}
+h1{font-size:clamp(26px,4.55vw,68px);margin:10px 0;color:#fff7e8}
 .banner p:last-child{color:#dddcd6;max-width:50ch;font-size:15px}
-#stages{display:flex;gap:32px;border-bottom:1px solid var(--border)}
-#stages a{display:flex;align-items:center;gap:14px;font-size:17px;font-weight:600;color:var(--muted);padding:21px 0 15px;border-bottom:3px solid transparent}
-#stages span{font-size:12px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
-#stages a[aria-current]{color:#fff;border-color:var(--accent-bright)}
-#stages [aria-current] span{color:var(--gold)}
 .intro{justify-content:space-between;gap:14px;min-height:68px;font-size:14px;padding:12px 0}
 .intro button{flex-shrink:0}
 #board{outline:none}
-.groups,.groups>section,.bracket{display:grid;align-items:center}
-.groups{gap:26px}
-.groups>section{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}
-.groups h2{grid-column:1/-1;font-size:24px;letter-spacing:.04em}
-.groups .team{font-size:16px}
-.groups .team img{width:38px;height:38px}
-.groups h3{color:#d4c9b8}
 .match{position:relative;background:linear-gradient(130deg,#20272c,#181e22);border:1px solid #3e464b;box-shadow:0 8px 24px #0002;min-width:0;padding:0 11px}
 .match h3,.match-foot{justify-content:space-between;gap:5px;min-height:35px;font-size:12px}
 .match h3{letter-spacing:.035em;font-weight:600;color:#ddd6c9}
 .match h3 span{color:var(--muted);font-size:10px;letter-spacing:.1em}
 .match-foot{color:#b2b8bb;font-size:11px;line-height:1.25}
 .match-foot span+span{text-align:right}
-.open,.won{color:var(--green)}
+.picked,.correct,#phase{color:var(--green)}
+.missed,#access-error{color:#ffad9f}
+.pick-a-winner{color:var(--gold)}
+#access-error{font-size:14px;margin-top:12px}
+.contest-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:70px;border-bottom:1px solid var(--border);font-size:14px;padding:12px 0}
+.contest-bar>div{display:flex;align-items:center;gap:16px}
+#deadline{color:#c7c9cc}
+#phase,#time-label{text-transform:uppercase;letter-spacing:.11em;font-size:11px}
+#time-label{color:var(--muted)}
+#countdown{color:var(--gold);font:600 20px var(--sans);letter-spacing:.06em;font-variant-numeric:tabular-nums}
+@media(max-width:720px){
+  .contest-bar>div{flex-direction:column;align-items:start;gap:4px}
+  .contest-bar .clock-block{align-items:end;flex:none}
+  #deadline{font-size:12px}
+  #countdown{font-size:17px}
+  #phase,#time-label{font-size:10px}
+}
 .slot{min-height:48px;gap:3px}
 .slot+.slot{margin-top:4px}
 .team,.waiting,.slot select{width:100%;min-width:0;min-height:48px;background:#11181c;border:1px solid #333c41;padding:5px 9px;line-height:1.2;margin:0;font-size:14px}
@@ -49,9 +53,8 @@ h1{font-size:clamp(36px,4.7vw,70px);margin:10px 0;color:#fff7e8}
 .slot select.reseed{width:30px;flex:none;color:transparent;background:#20282d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23edc891' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat center;appearance:none;border-style:solid;padding:0}
 .slot option{background:#14191c;color:var(--text)}
 .waiting{display:flex;align-items:center;font-size:12px;color:#a2aaaf;border:1px dashed #394348}
-.locked{background:#161c20}
 button:disabled,select:disabled{cursor:default}
-.bracket{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px var(--gap);position:relative}
+.bracket{display:grid;align-items:center;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px var(--gap);position:relative}
 [data-match=ub1a]{grid-area:1/1}
 [data-match=ub1b]{grid-area:2/1}
 [data-match=ub2]{grid-area:1/2/3}
@@ -91,12 +94,8 @@ footer{position:sticky;bottom:0;background:#171d20f7;backdrop-filter:blur(14px);
  .bracket{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
  .bracket>*{grid-area:auto}
  .champion{grid-column:1/-1}
- .groups>section{gap:12px}
- .groups .team{font-size:14px}
 }
 @media(max-width:800px){
- .groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
- .groups>section{grid-template-columns:minmax(0,1fr)}
  .banner{background-position:60% center}
  .actions{gap:8px;flex-wrap:wrap}
  .actions .button{padding:10px 14px;min-height:44px;font-size:11px}
@@ -104,17 +103,15 @@ footer{position:sticky;bottom:0;background:#171d20f7;backdrop-filter:blur(14px);
  .mast{column-gap:14px;flex-wrap:wrap;padding-block:10px}
 }
 @media(max-width:600px){
+ .bracket{grid-template-columns:minmax(0,1fr)}
  :root{--gutter:16px}
- .groups,.bracket{grid-template-columns:minmax(0,1fr)}
  .mast{min-height:60px;justify-content:space-between}
  #account{width:100%;justify-content:space-between;font-size:13px;gap:4px}
  .mast .brand-name{font-size:26px}
+ h1{font-size:clamp(25px,7.6vw,38px)}
  .banner .section-label{letter-spacing:.14em;font-size:10px}
  .banner p:last-child{font-size:14px}
  .banner{background-image:linear-gradient(90deg,#11191ee8,#11191ea0),url('../assets/optimized/civilwar-banner.webp')}
- #stages{justify-content:space-between;gap:10px}
- #stages a{font-size:14px;gap:7px}
- #stages span{font-size:11px}
  .actions>div{flex-basis:100%}
  .actions p{font-size:12px}
  .actions .button{flex:1}

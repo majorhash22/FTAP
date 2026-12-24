@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="../mvp-card.css?v=1">
   <link rel="stylesheet" href="admin.css?v=overview-1">
   <link rel="stylesheet" href="screenshot.css">
-  <link rel="stylesheet" href="predictions.css?v=1">
+  <link rel="stylesheet" href="predictions.css?v=2">
   <script defer src="../routes.js?v=1"></script>
   <script defer src="../match-data.js?v=1"></script>
   <script defer src="../mvp-card.js?v=4"></script>
@@ -22,7 +22,7 @@
   <script defer src="catalog.js"></script>
   <script defer src="picker.js"></script>
   <script defer src="screenshot.js"></script>
-  <script defer src="predictions.js?v=1"></script>
+  <script defer src="predictions.js?v=2"></script>
   <script defer src="admin.js?v=predictions-1"></script>
 </head>
 <body>
@@ -56,26 +56,21 @@
         <p id="pred-note" role="status"></p>
         <div id="pred-content" hidden>
           <div id="pred-totals"></div>
+          <p id="pred-deadline"></p>
           <div class="pred-filter">
-            <label>Matchup<select id="pred-game"></select></label>
-            <label>Search picks<input id="pred-find" type="search" placeholder="Discord, team or status"></label>
+            <label>Search entries<input id="pred-find" type="search" placeholder="Player, team or champion"></label>
+            <label>Show<select id="pred-filter">
+              <option value="">All entries</option>
+              <option>Winner</option>
+              <option>In contention</option>
+              <option>Missed</option>
+              <option>Submitted</option>
+            </select></label>
+            <button id="pred-expand" type="button">Expand all</button>
           </div>
           <p id="pred-count"></p>
           <div id="pred-rows"></div>
-          <div class="pred-pager"><button id="pred-prev" type="button">Previous</button><button id="pred-next" type="button">Next</button></div>
-          <h3>Match totals &amp; locks</h3>
-          <p class="stage-hint">Set a start time in Philippine time (PHT) or lock a matchup immediately. Published results always close voting. Only matching pairs count toward team totals.</p>
-          <div id="pred-locks"></div>
-          <details id="pred-settings">
-            <summary>Discord sign-in</summary>
-            <p>Register this exact redirect in the app’s OAuth2 settings. Enter the two numeric IDs below. Changing them signs out prediction users.</p>
-            <code id="pred-redirect"></code>
-            <form id="pred-config">
-              <label>Application ID<input name="client" inputmode="numeric" pattern="[1-9][0-9]{16,19}" required></label>
-              <label>FTAP server ID<input name="guild" inputmode="numeric" pattern="[1-9][0-9]{16,19}" required></label>
-              <button type="submit">Save Discord settings</button>
-            </form>
-          </details>
+          <p class="stage-hint">One entry per roster player. A perfect bracket needs both teams and the winner in each of the eight series. Scoring begins when entries close and updates as playoff results are published.</p>
         </div>
       </section>
       <section id="tournament-panel" aria-labelledby="stage-title">

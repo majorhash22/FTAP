@@ -74,8 +74,8 @@ export function createApplication(config) {
     return parsed;
   }
   const cookie = (token, age = 43200) => 'ftap_session=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + age + (secure ? '; Secure' : '');
-  const predictions = createPredictions({ store, tournament, groupStage, playoffs, clock, body, json, csrf,
-    origin, limit, fetcher: config.discordFetcher, discord: config.discord });
+  const predictions = createPredictions({ store, tournament, checkinTournament, playoffs, clock, body, json, csrf,
+    secure, sameOrigin, limit });
   async function api(request, clientIp) {
     const url = new URL(request.url), route = url.pathname;
     if (request.method === 'GET' && route === '/api/health') return json({ ok: true, adminConfigured: Boolean(config.passwordHash) });

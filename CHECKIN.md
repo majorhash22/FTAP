@@ -19,7 +19,7 @@ Setup creates an independently random, player-specific signature for each roster
 
 The CSV and `.data/ftap.sqlite` are ignored by Git and excluded from the Docker image and public server. Keep a private backup of both. Plaintext signatures are in the CSV only; the database stores their hashes. Repeating setup preserves existing signatures and confirmations and issues codes only to newly added players. It cannot recover plaintext codes if the CSV is lost. Do not regenerate an independent database after distributing codes: the server must use the matching database.
 
-Codes work only for their assigned player, can confirm attendance once, and cannot be used after the server deadline. There is no captain or administrator action to mark another player confirmed. Codes can be forwarded; possession of a code is the verification method. The organizer's direct conversation is the identity check.
+Codes work only for their assigned player and can confirm attendance once before the check-in deadline. Keep the code after check-in. Each roster player can also use it to sign in to the [playoff prediction contest](ADMIN.md#perfect-bracket-contest), including substitutes and players who missed attendance confirmation. Anyone with the code can view the player’s bracket and edit it until the contest closes. There is no captain or administrator action to mark another player confirmed. Codes can be forwarded; possession of a code is the verification method. The organizer's direct conversation is the identity check.
 
 ## Hosting
 

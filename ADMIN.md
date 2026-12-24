@@ -2,23 +2,17 @@
 
 The site includes a Node.js service, a persistent SQLite database, and /admin/. The existing public website and team banners remain in place.
 
-## Predictions
+## Perfect bracket contest
 
-Open **Predictions** in the match desk. **Refresh** loads every submitted pick. Search by Discord name, ID, team or status, or select a matchup. The list shows one current entry per account and matchup, newest edits first. **Projected** means a matchup still depends on imagined seeds or earlier winners. **Changed** means the stored teams no longer match the bracket. Those entries remain available for review. Public totals only include picks for the confirmed pair.
+Open **Predict the bracket** on the tournament page, or visit `/predictions/` on the Node host. The contest opens with the release. Submissions and edits close automatically at **5:00 PM Philippine time on December 26, 2026** (09:00 UTC). The server checks the deadline during the database write. No scheduled job or manual lock is required.
 
-Set the start time for each of the six group games and eight playoff series in Philippine time (UTC+8), then click **Save time** for that row. An empty time leaves predictions open until you lock the game or post a result. **Lock now** takes effect immediately. **Reopen** releases the manual lock and clears an elapsed start time. A published group winner, imported group result or final playoff score closes its matchup regardless of its schedule. If you need to clear a result without reopening picks, set a deadline before the match.
+All current roster players with an existing [FTAP check-in signature](CHECKIN.md) can enter, including substitutes and players who did not confirm attendance. Use **Enter signature** to access the same bracket on another device. The signature identifies one player and should be kept private. The prediction service only reads check-in records. Sign-in does not confirm attendance or change the attendance deadline.
 
-Members can open **Predict group winners** or **Predict the bracket** on the tournament page, or visit `/predictions/` on the Node host. They can try projected seeds, choose winners, and review their draft after Discord sign-in. Only **Save picks** submits changes. A conflicting edit or a newly closed matchup rejects the entire batch. A changed pair can be picked again until locked. Official results always override projections and cannot be modified by voting.
+Place the six teams into the four upper and two lower opening slots. Pick each series winner through the Grand Finals. Changing an earlier pick clears dependent picks whose matchups changed. **Submit bracket** records one complete entry. **Update bracket** replaces that entry before the deadline. Only the last successfully saved version counts. Unsaved edits are lost on reload. If two devices edit the same version, the second save is rejected until the player reloads.
 
-### Discord setup
+In **Match desk → Predictions**, select an entry to inspect its eight series, or choose **Expand all**. Search by player, team or champion. **Refresh** reloads all entries. Scoring starts at the deadline and uses the official results published under **Playoffs**. Each series requires the correct team pair in that slot, in either order, and the correct winner. Series scores are irrelevant. After all eight results are published, filter by **Winner** for every perfect entry. Official corrections recalculate the results without rewriting anyone’s predictions.
 
-1. Register an application in the [Discord Developer Portal](https://discord.com/developers/applications). Add the exact OAuth2 redirect shown under **Predictions → Discord sign-in**. On the FTAP Railway host this is `https://ftap-production.up.railway.app/api/predictions/discord/callback`.
-2. Enter the public application ID and the FTAP server ID in that panel. Alternatively set `DISCORD_CLIENT_ID` and `DISCORD_GUILD_ID` on the server. Saved desk settings take precedence. No bot installation or client secret is needed.
-3. Verify sign-in with an FTAP member and check that an account outside the server cannot submit. Until both IDs are configured, the bracket is available for preview only.
-
-The server uses [Discord authorization code flow with PKCE](https://docs.discord.com/developers/topics/oauth2#pkce) and requests only `identify` and `guilds.members.read`. It checks FTAP membership during sign-in and on each save. Tokens live in process memory, separate from admin sessions. Restarting the server or changing the IDs signs voters out. SQLite retains submitted picks, Discord user IDs, usernames and deadlines across restarts. Keep the single Railway service instance and its persistent database volume.
-
-For release checks, confirm `/api/health`, `/tournament/` and `/predictions/` load and an unauthenticated `/api/admin/predictions` request returns 401. If the site fails startup or the access checks fail, restore the prior deployment and keep the database volume intact. The three prediction tables are additive.
+Sessions last up to 12 hours and end on server restart. The persistent SQLite database holds one bracket per tournament and roster key. Keep the existing database and signature list. For release checks, verify the public bracket is open until the cutoff, signature access is available, and unauthenticated requests to `/api/admin/predictions` return 401. Restore the prior deployment if startup, the deadline or privacy checks fail. Keep the database volume intact. The new `bracket_entries` table is additive.
 
 ## Start locally
 
