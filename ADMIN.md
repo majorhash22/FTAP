@@ -13,7 +13,7 @@ npm start
 
 Setup prompts for an admin username and a password of at least 14 characters. Password input is hidden. Only a salted scrypt hash is saved in .env; neither .env nor the database is committed to Git.
 
-Open http://127.0.0.1:3000/admin/ and sign in. The public groups are at http://127.0.0.1:3000/#groups.
+Open http://127.0.0.1:3000/admin/ and sign in. The public groups are at http://127.0.0.1:3000/tournament/#groups.
 
 Use the same hostname and port as PUBLIC_ORIGIN. The default is 127.0.0.1, rather than localhost, so session and request-origin validation are predictable.
 
@@ -21,7 +21,7 @@ Use the same hostname and port as PUBLIC_ORIGIN. The default is 127.0.0.1, rathe
 
 Sign in and open **Tournament Management**. Select a team in the relevant match and click **Publish winner**. This works for private lobbies without a match ID. **Reset pick** discards an unsaved selection and restores the last published winner, if any. To correct a published win, choose the other team and click **Update winner**. To return just that game to pending, click **Reset result** and confirm. If another admin changed the same result first, refresh before trying again.
 
-The homepage **Groups** section shows match winners and team records in the original team order. It refreshes every 15 seconds while visible. The six results are stored independently in SQLite. Saving or removing an imported MVP result does not change them.
+The tournament page’s **Groups** section shows match winners and team records in the original team order. It refreshes every 15 seconds while visible. The six results are stored independently in SQLite. Saving or removing an imported MVP result does not change them.
 
 ## Playoffs
 
@@ -29,7 +29,7 @@ Open **Playoffs** below **MVP Card Creation**. All 16 match slots start as TBD. 
 
 Assign four teams to upper round 1 and the other two to **Team 2** in each lower round 1 game. Group standings never seed the bracket automatically. Each upper round 1 loser fills **Team 1** in the corresponding lower round 1 game. The upper round 2 loser drops to lower round 3. Winners advance automatically. The Champion slot follows the Grand Finals winner and returns to TBD if the result is reset.
 
-Slots marked **From bracket** follow their earlier result. To remove a manual assignment, select **TBD** and publish. **Reset pick** discards unsaved changes. **Reset result** asks for confirmation, keeps that matchup and clears any later results whose teams change. The homepage at `/#playoffs` refreshes every 15 seconds while visible.
+Slots marked **From bracket** follow their earlier result. To remove a manual assignment, select **TBD** and publish. **Reset pick** discards unsaved changes. **Reset result** asks for confirmation, keeps that matchup and clears any later results whose teams change. The tournament bracket at `/tournament/#playoffs` refreshes every 15 seconds while visible.
 
 ## MVP Card Creation
 
@@ -77,7 +77,7 @@ Select **Generate MVP card** to preview a 1080 × 1350 image, then **Download PN
 
 Publishing saves the card snapshot with the result. **View MVP card** beside a published result reopens it after refreshing or signing in again. Older results without a saved identity/card continue to display their match results; import that game again and explicitly replace the result if a saved card is needed.
 
-Roster photos and logos are read from `index.html` when the server starts. Hero and item images are fetched through an authenticated, allowlisted backend image route and cached for a day so PNG exports can include them safely. Missing photos fall back to initials; unavailable hero/item images retain their names. Missing statistics are shown as an em dash. These fallbacks are called out beside the preview.
+Roster photos and logos are read from `tournament/index.html` when the server starts. Hero and item images are fetched through an authenticated, allowlisted backend image route and cached for a day so PNG exports can include them safely. Missing photos fall back to initials; unavailable hero/item images retain their names. Missing statistics are shown as an em dash. These fallbacks are called out beside the preview.
 
 The admin portal must be opened on the Node/Railway backend, where admin credentials are configured. These MVP changes use the existing database and require no new environment variables, external packages or additional service. Deploy the updated server and static files together. The live Railway service still needs `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` configured for sign-in, following the setup instructions above; keep their values private.
 

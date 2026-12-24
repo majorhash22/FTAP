@@ -223,7 +223,7 @@ export function createApplication(config) {
     }
     throw new AppError(404, 'API route not found.');
   }
-  const pageDirectories = ['aegis', 'admin', 'checkin', 'matches'];
+  const pageDirectories = ['aegis', 'admin', 'checkin', 'matches', 'tournament'];
   const pageRedirects = new Map([['index.html', '/'], ['aegis.html', '/aegis/']]);
   for (const page of pageDirectories) {
     pageRedirects.set(page, '/' + page + '/');
@@ -231,7 +231,8 @@ export function createApplication(config) {
   }
   function allowed(relative) {
     return !relative.split(/[\\/]/).some(part => part.startsWith('.')) &&
-      (rootFiles.has(relative) || /^aegis[\\/]index\.html$/.test(relative) || /^(assets|admin|matches|checkin)[\\/]/.test(relative));
+      (rootFiles.has(relative) || /^aegis[\\/]index\.html$/.test(relative) ||
+        /^tournament[\\/](index\.html|tournament\.js)$/.test(relative) || /^(assets|admin|matches|checkin)[\\/]/.test(relative));
   }
   async function staticFile(request) {
     requireValue(['GET', 'HEAD'].includes(request.method), 'Method not allowed.', 405);

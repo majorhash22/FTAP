@@ -1,6 +1,6 @@
 # FTAP — Full-Time Adulting, Part-Time Gaming
 
-Choose **Trophy** to open the [Aegis viewer](aegis/) in its own full-window page. See [TROPHY.md](TROPHY.md) for fullscreen controls, engraving edits, local assets and tests.
+Select **Tournament** in the homepage menu or **View Tournament** in the hero to open [the tournament page](tournament/). Choose **Trophy** there to open the [Aegis viewer](aegis/) in its own full-window page. See [TROPHY.md](TROPHY.md) for fullscreen controls, engraving edits, local assets and tests.
 
 The API-backed match portal is documented in [ADMIN.md](ADMIN.md). Run `npm run setup:admin` and `npm start` on Node.js 24+ for admin sign-in, saved match imports and the results API. Static hosting alone continues to show the site but cannot run this backend.
 
@@ -10,7 +10,7 @@ For Railway deployment alongside the existing GitHub Pages website, follow [RAIL
 
 ## Page links
 
-Use directory URLs for the homepage, Trophy, check-in and admin. Relative links keep the site working under the GitHub Pages project path and at the Railway site root. For example, the GitHub Pages trophy is at [`/FTAP/aegis/`](https://majorhash22.github.io/FTAP/aegis/) and the Railway trophy is at [`/aegis/`](https://ftap-production.up.railway.app/aegis/).
+Use directory URLs for the homepage, tournament, Trophy, check-in and admin. Relative links keep the site working under the GitHub Pages project path and at the Railway site root. For example, the GitHub Pages trophy is at [`/FTAP/aegis/`](https://majorhash22.github.io/FTAP/aegis/) and the Railway trophy is at [`/aegis/`](https://ftap-production.up.railway.app/aegis/).
 
 The server redirects old filenames to their directory URLs. On static hosting, `routes.js` cleans up incoming bookmarks and keeps query strings and section links intact. When opening the site from disk, it resolves directory links to the local index files.
 
@@ -34,7 +34,7 @@ The extracted FTAP-Website folder is the complete website. To put it on static h
 
 ## Tournament groups
 
-Select **Groups** in the homepage navigation or open `./#groups`. Each team links to its roster. Old `/matches/` bookmarks forward to the groups section.
+Select **Groups** in the tournament navigation or open `./tournament/#groups`. Each team links to its roster. Old `/matches/` and homepage section bookmarks forward to the corresponding tournament sections.
 
 | Group A | Group B |
 | --- | --- |
@@ -42,7 +42,7 @@ Select **Groups** in the homepage navigation or open `./#groups`. Each team link
 | Kneegrow | Scourge |
 | Kat and Friends | Team Wraith |
 
-Group membership and team numbers follow the two lists under `#groups` in `index.html`. The game order in `server/domain.mjs` uses these numbers. Group A plays 1 vs 3, 3 vs 2, then 2 vs 1. Group B plays 1 vs 3, 1 vs 2, then 3 vs 2. The homepage reads `/api/groups` and updates match winners and win–loss records every 15 seconds while the section is in view. See [ADMIN.md](ADMIN.md) to publish or correct a winner.
+Group membership and team numbers follow the two lists under `#groups` in `tournament/index.html`. The game order in `server/domain.mjs` uses these numbers. Group A plays 1 vs 3, 3 vs 2, then 2 vs 1. Group B plays 1 vs 3, 1 vs 2, then 3 vs 2. The tournament page reads `/api/groups` and updates match winners and win–loss records every 15 seconds while the section is in view. See [ADMIN.md](ADMIN.md) to publish or correct a winner.
 
 ## Make it yours
 
@@ -73,7 +73,8 @@ All interface text is native HTML. Fonts use built-in system fallbacks, so there
 
 ```
 FTAP-Website/
-  index.html       Website structure and accessible dialogs
+  index.html       Community homepage and accessible dialogs
+  tournament/      Tournament overview, prizes, rosters, groups and playoffs
   styles.css       Layout, colors, typography, animation, mobile styles
   app.js           Content rendering, dialogs, profiles, gallery, applications
   community.js     Your editable content and Discord invite
@@ -137,13 +138,13 @@ This update was checked at 1280, 390, and 320 pixels. The fixed navigation, anch
 
 ## Year-End Civil War and supplied images
 
-The Gaming Events section contains a two-slide carousel: the annual Year-End Civil War Dota 2 tournament on December 26–27, 2026, followed by the 2025 champions, Smoke Spammers. The champion lineup is Bryan, Jayries, Jhim, Lloyd, and Den. The current tournament year is 2026, following the supplied 2025 championship year. Match times, prizes, and registration details remain unspecified.
+The tournament overview contains a two-slide carousel: the annual Year-End Civil War Dota 2 tournament on December 26–27, 2026, followed by the 2025 champions, Smoke Spammers. The champion lineup is Bryan, Jayries, Jhim, Lloyd, and Den. The current tournament year is 2026, following the supplied 2025 championship year. The ₱8,500 prize distribution follows the overview.
 
 Use the arrows or dots to switch slides. Left/right arrow keys also work while the carousel or its controls have focus. Touch swipes are supported. Slides change with a brief animation, which is disabled when reduced motion is requested. The carousel does not rotate automatically. With JavaScript disabled, both spotlights remain visible as stacked articles.
 
-Edit the two articles inside `#event-carousel` in `index.html` to change the tournament or champion copy. Edit the six articles inside `#tournament-teams` to change tournament rosters, captains, roles, ranks, or substitutes. Dates also appear in the events introduction, the community quick link, and the team section date display. Edit `announcements[].image` and `imagePosition` in `community.js` to change the announcement pictures or crops. Dated future events can still be added to `events` in `community.js`; they appear below the carousel. The Discord invite remains ready for you to fill in later.
+Edit the two articles inside `#event-carousel` in `tournament/index.html` to change the tournament or champion copy. Edit the six articles inside `#tournament-teams` to change tournament rosters, captains, roles, ranks, or substitutes. Dates also appear in the events introduction and the team section date display. Edit `announcements[].image` and `imagePosition` in `community.js` to change the announcement pictures or crops. Dated future events can still be added to `events` in `community.js`; they appear after the community section on the homepage. The Discord invite remains ready for you to fill in later.
 
-The hero uses `assets/gamingbg.png`. The welcome announcement uses `assets/vault.jpg`; the community hub announcement and the Year-End Civil War event use `assets/civilwar-banner.png`. The champion slide uses `assets/smokespammers.png`. The earlier generated `assets/hero.png` remains in the gallery.
+The Christmas homepage uses `assets/optimized/christmas-1774.webp` and `christmas-960.webp`. Holiday styles are scoped to the `christmas` body class. The tournament keeps the Civil War and Smoke Spammers artwork.
 
 This carousel update was checked in the in-app browser at 1536 × 1024, 390 × 844, and 320 × 760 through a local HTTP preview. Image loading, hero and announcement crops, fixed header and anchor spacing, mobile menu navigation, arrow/dot/keyboard slide switching, equal slide heights, champion names, announcement opening, and the updated FAQs passed. No horizontal page overflow, content clipping within either slide, or browser warnings/errors were observed. Physical touch swiping, direct file opening, and reduced-motion system settings were not exercised in this update.
 
@@ -167,7 +168,7 @@ The new copy and footer were checked in the in-app browser at 1280, 390, and 320
 
 The champion spotlight now displays 2025 prominently, with stronger victory copy and gold accents that retain the site's charcoal, ivory, red, and serif styling. The tournament date is December 26–27, 2026. No start time or timezone is assumed, and the date does not depend on the visitor's timezone.
 
-The larger team section sits between Gaming Events and Community Gallery. It contains six teams, including six captains, player roles and ranks, and Team Baddiengan's sixth man Pardun. Team Wraith's confirmed roster is Kobe (captain, Mid Lane, Immortal), Pookie (Safe Lane, Legend), Ivan (Offlane, Immortal), Bunbun (Hard Support, Archon), and Desync (Soft Support, Ancient), in that order. The five supplied Wraith jersey portraits are served as 640 × 640 WebPs totaling 166,018 bytes versus 11,187,641 bytes of originals (98.5% fewer image bytes). The previous Wraith starters and reserve are no longer displayed. Other teams retain their existing rosters pending further updates, and the section omits an overall player total during the roster changes. Den and Yeeeeez have gold names and visible “2025 Champ” badges. A legend explains the badges. Quick links below the hero actions and the Meet the Tropa roster lead to the section; the tournament slide links there as well. The lineups use native HTML, so they remain readable without JavaScript.
+The tournament roster follows the prize pool and precedes the group stage. It contains six teams, including six captains, player roles and ranks, and Team Baddiengan's sixth man Pardun. Team Wraith's confirmed roster is Kobe (captain, Mid Lane, Immortal), Pookie (Safe Lane, Legend), Ivan (Offlane, Immortal), Bunbun (Hard Support, Archon), and Desync (Soft Support, Ancient), in that order. The five supplied Wraith jersey portraits are served as 640 × 640 WebPs totaling 166,018 bytes versus 11,187,641 bytes of originals (98.5% fewer image bytes). The previous Wraith starters and reserve are no longer displayed. Other teams retain their existing rosters pending further updates, and the section omits an overall player total during the roster changes. Den and Yeeeeez have gold names and visible “2025 Champ” badges. A legend explains the badges. Quick links below the hero actions and the Meet the Tropa roster lead to the section; the tournament slide links there as well. The lineups use native HTML, so they remain readable without JavaScript.
 
 Wraith roster verification passed in Playwright Chromium at 1440, 390, and 320 pixels wide on the local HTTP server. The roster quick link, Scourge-to-Wraith tab switching, exact player order, captain label, image decoding, and text/page overflow checks passed. Screenshots were inspected at desktop and phone sizes. No missing assets, JavaScript errors, or original PNG/JPEG requests were observed. The existing trophy produced software-GPU ReadPixels performance warnings during scrolling; production hosting and other browsers were not tested.
 
@@ -185,7 +186,7 @@ The tournament team section shows one team at a time. Select a team with its nam
 
 Apex (Team 4, formerly Restarted Noobs) uses its supplied logo and jersey portraits for its five starters, Haru, Zen (formerly Yeeet), RueQiea, choongiii, and Suneyo. The logo and five photos total about 307 KB in WebP, down from 10.44 MB of source artwork. Haru uses the supplied `haru2.png`, compressed from 2.13 MB to about 38 KB, with the browser URL versioned to refresh existing caches. Zen's replacement portrait is about 34 KB. choongiii's supplied portrait is compressed to about 34 KB. Suneyo's portrait comes from the supplied JPEG and is compressed to about 30 KB. Yasue.康江 is the Apex sixth man and plays Safe Lane. His portrait is a 640 × 640 WebP. Apex uses primary `#00E5F5`, secondary `#E4EAF2`, and background `#050E15`. Team Wraith uses primary `#B89B72`, secondary `#00D9FF`, and background `#080D11`, with the primary gold for tab hover.
 
-Each lineup uses five or six angled portrait panels with a supplied photo or default silhouette, the player's name and lane, and a local Dota 2 rank medal when a rank is available. “Captain” is a separate role label on the portrait. Den and Yeeeeez retain gold names and “2025 Champ” badges. A sixth man appears after the five starters with a divider and a “6th man” badge. On narrower screens the cards wrap together. Keep the sixth card inside the roster list and use `has-reserve` on the list and `reserve-player` on the card. The medals follow the supplied roster's color key; see `ARTWORK.md` for asset sources. To edit the lineup, update the relevant `.team-slide` article in `index.html`, including its names, roles, medal filenames, and rank labels.
+Each lineup uses five or six angled portrait panels with a supplied photo or default silhouette, the player's name and lane, and a local Dota 2 rank medal when a rank is available. “Captain” is a separate role label on the portrait. Den and Yeeeeez retain gold names and “2025 Champ” badges. A sixth man appears after the five starters with a divider and a “6th man” badge. On narrower screens the cards wrap together. Keep the sixth card inside the roster list and use `has-reserve` on the list and `reserve-player` on the card. The medals follow the supplied roster's color key; see `ARTWORK.md` for asset sources. To edit the lineup, update the relevant `.team-slide` article in `tournament/index.html`, including its names, roles, medal filenames, and rank labels.
 
 The requested introductory paragraph has been removed. Dates in the annual tournament feature are larger and bold, and the team section's date numerals are bold as well. The Smoke Spammers image now keeps its natural 1007:938 aspect ratio. The champion layout uses content-sized rows and explicit spacing above the winning-five divider, so the artwork and copy cannot overlap that line.
 

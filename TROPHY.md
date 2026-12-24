@@ -1,6 +1,6 @@
 # Aegis viewer
 
-Choose **Trophy** in the navigation or open the [Aegis page](aegis/) directly. The Aegis fills the window in its own page. Old `aegis.html` and `index.html#trophy` links redirect here. Use the top-left arrow to return to the homepage.
+Choose **Trophy** in the tournament navigation or open the [Aegis page](aegis/) directly. The Aegis fills the window in its own page. Old `aegis.html` and `index.html#trophy` links redirect here. Use the top-left arrow to return to the homepage.
 
 Where the browser supports fullscreen, the top-right button enters or exits it. The controls fade after three seconds of inactivity in fullscreen and reappear on mouse movement, touch or keyboard input. They stay visible during keyboard focus. Exiting fullscreen preserves the current view.
 
@@ -15,7 +15,7 @@ The physical body follows the front image's traced alpha outline, including its 
 
 ## Engraving
 
-The viewer reads the year, team and five comma-separated player names from `#trophy-year`, `#trophy-team` and `#trophy-players` in [aegis/index.html](aegis/index.html). Keep these fields and the page title in sync with the champions slide in [index.html](index.html). The integration tests compare the engraving fields with that slide.
+The viewer reads the year, team and five comma-separated player names from `#trophy-year`, `#trophy-team` and `#trophy-players` in [aegis/index.html](aegis/index.html). Keep these fields and the page title in sync with the champions slide in [tournament/index.html](tournament/index.html). The integration tests compare the engraving fields with that slide.
 
 The current engraving reads **2025 / Smoke Spammers / Bryan / Jayries / Jhim / Lloyd / Den**. These occupy seven stacked serif rows in one panel at the top of the silver ring, framed by two fine radial dividers with forked ends. Light and dark cuts in the color map and a matching bump map give the text an etched finish. The remaining ring stays blank for future winning teams.
 
@@ -44,4 +44,4 @@ node --test tests/trophy.test.cjs
 
 The tests use real Three.js geometry with a simulated DOM and renderer. They cover page links, engraving consistency, fullscreen controls and rejection handling, camera fit, geometry, image integrity, pointer gestures, keyboard controls and the image fallback.
 
-For a browser check, follow **Trophy** from the homepage and check-in page, inspect both sides, zoom, enter and exit fullscreen and follow the arrow home. Check portrait and landscape orientation, the legacy bookmark, direct file opening and the image fallback with WebGL disabled.
+For a browser check, follow **Trophy** from the tournament and check-in pages, inspect both sides, zoom, enter and exit fullscreen and follow the arrow home. Check portrait and landscape orientation, the legacy bookmark, direct file opening and the image fallback with WebGL disabled.

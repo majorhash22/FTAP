@@ -165,18 +165,18 @@ function fixture({ noWebGL = false, protocol = 'file', fullscreenEnabled = true 
   return { document, nodes, contexts, renderers, section, stage, fullscreen, footer, idle: () => idle?.(), front, back, plus, minus, reset, move, zoom, status, loading, flat, backImage, imageModel, settle, resize };
 }
 
-test('the standalone viewer matches the homepage champions and owns all trophy assets', () => {
+test('the standalone viewer matches the tournament champions and owns all trophy assets', () => {
   const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-  const home = read('index.html'), page = read('aegis/index.html');
+  const home = read('index.html'), tournament = read('tournament/index.html'), page = read('aegis/index.html');
   assert.match(read('aegis.html'), /data-redirect href="aegis\//);
-  assert.match(home, /href="aegis\/">Trophy<\/a>/);
+  assert.match(tournament, /href="\.\.\/aegis\/">Trophy<\/a>/);
   assert.match(read('checkin/index.html'), /href="\.\.\/aegis\/">Trophy<\/a>/);
-  assert.doesNotMatch(home, /id="trophy|trophy\.(js|css)|aegis-(front|back)|three-trophy/);
+  assert.doesNotMatch(home + tournament, /id="trophy|trophy\.(js|css)|aegis-(front|back)|three-trophy/);
   assert.match(page, /<main id="trophy"/);
   assert.match(page, /href="\.\.\/"/);
   assert.doesNotMatch(page, /<dialog|data-trophy-open/);
   for (const file of ['trophy.js', 'trophy.css']) assert.ok(page.includes(file));
-  const champions = home.match(/<article[^>]+id="champions-slide"[\s\S]*?<\/article>/)[0];
+  const champions = tournament.match(/<article[^>]+id="champions-slide"[\s\S]*?<\/article>/)[0];
   const team = champions.match(/<h3>(.*?)<\/h3>/)[1].replace(/\s*<br>\s*/, ' ');
   const year = champions.match(/class="champions-year">(\d+)</)[1];
   const names = [...champions.matchAll(/<li>(.*?)<\/li>/g)].map(match => match[1]);

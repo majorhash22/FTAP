@@ -33,7 +33,7 @@ Run `npm run setup:checkin` against the production database on the Node host and
 
 ## Roster updates and verification
 
-`index.html` remains the roster source. After editing players or photos, run:
+`tournament/index.html` remains the roster source. After editing players or photos, run:
 
 ```powershell
 npm run build:checkin
@@ -41,6 +41,6 @@ npm run setup:checkin
 npm test
 ```
 
-`build:checkin` updates `checkin-data.js`, which contains only the public roster and event settings. The API reads the roster from `index.html` on startup, so restart after roster changes. Codes for removed entries are retained privately but cannot confirm a player absent from the active roster. A changed team or IGN creates a new roster key and requires a new signature.
+`build:checkin` updates `checkin-data.js`, which contains only the public roster and event settings. The API reads the roster from `tournament/index.html` on startup, so restart after roster changes. Codes for removed entries are retained privately but cannot confirm a player absent from the active roster. A changed team or IGN creates a new roster key and requires a new signature.
 
 The automated tests cover roster completeness, unique code generation, hash-only database storage, wrong-player rejection, explicit consent, single use, persistence, setup idempotence, private-file blocking, cross-origin requests, rate limits, and the exact PHT deadline boundary.

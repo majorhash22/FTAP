@@ -1,8 +1,6 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { digest } from './auth.mjs';
-import { loadTournament, requireValue } from './domain.mjs';
+import { loadTournament, readTournamentPage, requireValue, rosterAsset } from './domain.mjs';
 
 export const CHECKIN_EVENT = Object.freeze({
   id: 'civil-war-2026',
@@ -16,7 +14,7 @@ export const CHECKIN_EVENT = Object.freeze({
 const decode = value => value.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
 export function loadCheckinTournament(root) {
   const tournament = loadTournament(root);
-  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  const html = readTournamentPage(root);
   const teams = tournament.teams.map(team => {
     const article = [...html.matchAll(/<article class="team-slide\b[^\"]*"[^>]*>([\s\S]*?)<\/article>/g)]
       .map(match => match[1]).find(article => decode(article.match(/<h3>([^<]+)<\/h3>/)?.[1] || '') === team.name);
@@ -24,7 +22,7 @@ export function loadCheckinTournament(root) {
     const players = team.players.map(player => {
       const card = cards.find(([, , content]) => decode(content.match(/class="player-name">([^<]+)<\/h4>/)?.[1] || '') === player.name);
       requireValue(card, 'A check-in roster player could not be loaded.', 500);
-      const photo = card[2].match(/class="(?:player-photo|locked-character)"[^>]*src="([^"]+)"/)?.[1] || 'assets/optimized/player-man.webp';
+      const photo = rosterAsset(card[2].match(/class="(?:player-photo|locked-character)"[^>]*src="([^"]+)"/)?.[1]) || 'assets/optimized/player-man.webp';
       const reserve = card[1].includes('reserve-player');
       return { ...player, photo, reserve, captain: card[2].includes('captain-badge'),
         role: decode(card[2].match(/class="player-lane">([^<]+)<\/p>/)?.[1] || (reserve ? 'Substitute' : 'Player')) };

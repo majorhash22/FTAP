@@ -1,12 +1,13 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { requireValue } from './domain.mjs';
+import { readTournamentPage, requireValue, rosterAsset } from './domain.mjs';
 
 const decode = value => value.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
 export function loadMvpRoster(root, tournament) {
-  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  const html = readTournamentPage(root);
   const articles = [...html.matchAll(/<article class="team-slide\b[^"]*"[^>]*>([\s\S]*?)<\/article>/g)].map(match => match[1]);
-  function media(value) {
+  function media(src) {
+    const value = rosterAsset(src);
     requireValue(typeof value === 'string' && /^assets\/[a-z\d/_-]+\.(?:webp|png|jpg)(?:\?v=[a-z\d_-]+)?$/i.test(value) &&
       existsSync(path.resolve(root, value.split('?')[0])), 'A roster image is missing or invalid.', 500);
     return value;

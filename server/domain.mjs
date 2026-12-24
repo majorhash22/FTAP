@@ -25,6 +25,15 @@ export function accountId(value) {
   return String(number);
 }
 const text = value => String(value ?? '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
+export function readTournamentPage(root) {
+  return readFileSync(path.join(root, 'tournament', 'index.html'), 'utf8');
+}
+
+// Media links in the nested page point up to the same public assets directory.
+export function rosterAsset(src) {
+  return src?.startsWith('../assets/') ? src.slice(3) : src;
+}
+
 export function loadTournament(root) {
   // Existing result and MVP records use these IDs and side assignments.
   // Keep them independent of the public tournament groups and display order.
@@ -53,7 +62,7 @@ export function loadTournament(root) {
     ['kat-and-friends', 'Kat and Friends'],
     ['apex', 'Apex']
   ].map(([id, name]) => [id, { id, name, players: [] }]));
-  const rosterHTML = readFileSync(path.join(root, 'index.html'), 'utf8');
+  const rosterHTML = readTournamentPage(root);
   for (const [, article] of rosterHTML.matchAll(/<article class="team-slide\b[^"]*"[^>]*>([\s\S]*?)<\/article>/g)) {
     const name = article.match(/<h3>([^<]+)<\/h3>/)?.[1];
     const team = [...teams.values()].find(item => item.name === text(name));
@@ -82,7 +91,7 @@ export function loadTournament(root) {
       return { id, members, matches };
     });
   requireValue(groups.map(group => group.id).join('') === 'AB' && new Set(groups.flatMap(group => group.members)).size === 6,
-    'Check the group assignments in index.html.', 500);
+    'Check the group assignments in tournament/index.html.', 500);
   return { fixtures, teams: [...teams.values()], groups };
 }
 const numberOrNull = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;

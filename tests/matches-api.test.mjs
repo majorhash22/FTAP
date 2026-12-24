@@ -216,7 +216,7 @@ test('saves account mappings, rejects duplicate accounts, and infers the correct
 test('page URLs use directories and keep the original query when canonicalized', async t => {
   const { call } = fixture(t);
   const query = '?player=apex%3Aharu&ref=old+link';
-  for (const dir of ['/', '/aegis/', '/checkin/', '/admin/', '/matches/']) {
+  for (const dir of ['/', '/tournament/', '/aegis/', '/checkin/', '/admin/', '/matches/']) {
     const { response } = await call(dir);
     assert.equal(response.status, 200, dir);
     const html = await response.text();
@@ -248,12 +248,41 @@ test('static hosting preserves the repository prefix, player query, and section 
   assert.equal(visit('index.html#groups'), '/FTAP/#groups');
   assert.equal(visit('checkin/index.html?player=apex%3Aharu'), '/FTAP/checkin/?player=apex%3Aharu');
   assert.equal(visit('aegis.html?ref=old#view', 'aegis/'), '/FTAP/aegis/?ref=old#view');
-  assert.equal(visit('matches/index.html', '../#groups'), '/FTAP/#groups');
+  assert.equal(visit('tournament/index.html#groups'), '/FTAP/tournament/#groups');
+  assert.equal(visit('matches/index.html', '../tournament/#groups'), '/FTAP/tournament/#groups');
+});
+
+test('the Christmas homepage links to the dedicated tournament without loading its fixtures', async t => {
+  const { call } = fixture(t);
+  const home = await (await call('/')).response.text();
+  assert.match(home, /id="site-nav"[\s\S]*?href="tournament\/">Tournament<\/a>/);
+  assert.match(home, /class="hero-actions"[\s\S]*?href="tournament\/">[\s\S]*?View Tournament<\/a>/);
+  assert.doesNotMatch(home, /groups\.js|playoffs\.css|civilwar-banner|team-slide|id="(?:prize-pool|groups|playoffs|event-carousel)"/);
+  for (const asset of ['christmas-960.webp', 'christmas-1774.webp']) {
+    assert.ok(home.includes(asset));
+    assert.equal((await call('/assets/optimized/' + asset)).response.status, 200);
+  }
+  assert.equal((await call('/tournament/tournament.js')).response.status, 200);
+  assert.equal((await call('/tournament/notes.txt')).response.status, 404);
+});
+
+test('shared homepage bookmarks retain the hosting prefix, tournament destination and query', () => {
+  const script = readFileSync(path.join(root, 'app.js'), 'utf8');
+  for (const section of ['events', 'prize-pool', 'tournament-teams', 'team-d-slide', 'groups', 'playoffs', 'trophy']) {
+    const location = new URL('https://example.org/FTAP/?ref=event#' + section);
+    location.replace = url => { location.href = url; };
+    const document = { getElementById: id => id === 'home' };
+    vm.runInNewContext(script, { URL, document, location });
+    assert.equal(location.pathname, section === 'trophy' ? '/FTAP/aegis/' : '/FTAP/tournament/');
+    assert.equal(location.search, '?ref=event');
+    assert.equal(location.hash, section === 'trophy' ? '' : '#' + section);
+  }
 });
 
 test('public groups link to the correct rosters and legacy match URLs lead to groups', async t => {
   const { app, call } = fixture(t);
-  const page = await (await call('/')).response.text();
+  const page = await (await call('/tournament/')).response.text();
+  assert.match(page, /id="prize-pool"[\s\S]*₱8,500/);
   assert.match(page, /href="#groups">Groups<\/a>/);
   assert.doesNotMatch(page, /href="matches\/|round-robin|checkin\.js/i);
   const groups = [...page.matchAll(/<h3 id="group-\d">(Group [AB])<\/h3>\s*<ul>([\s\S]*?)<\/ul>/g)];
@@ -270,7 +299,7 @@ test('public groups link to the correct rosters and legacy match URLs lead to gr
     ['Group B', 'Team Baddiengan', 'Scourge', 'Team Wraith']
   ]);
   const legacy = await (await call('/matches/')).response.text();
-  assert.match(legacy, /http-equiv="refresh" content="0; url=\.\.\/#groups"/);
+  assert.match(legacy, /http-equiv="refresh" content="0; url=\.\.\/tournament\/#groups"/);
   assert.doesNotMatch(legacy, /<details|matches\.js/);
   assert.equal(new Set(app.tournament.fixtures.map(f => f.id)).size, 15);
   assert.equal(app.tournament.teams.flatMap(team => team.players).length, 35);
@@ -328,7 +357,7 @@ test('playoffs start with sixteen TBD slots and only accept authorized final sco
   const { body: initial } = await call('/api/groups');
   assert.equal(initial.playoffs.length, 8);
   assert.ok(initial.playoffs.every(m => [m.home, m.away, m.winner, m.score].every(v => v === null)));
-  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  const html = readFileSync(path.join(root, 'tournament', 'index.html'), 'utf8');
   assert.deepEqual([...html.matchAll(/data-series="(\w+)"/g)].map(m => m[1]), initial.playoffs.map(m => m.id));
   assert.equal((await call('/playoffs.css')).response.status, 200);
   const url = '/api/admin/playoffs/ub1a';
