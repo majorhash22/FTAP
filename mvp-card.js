@@ -94,7 +94,7 @@
     ctx.globalAlpha = 0.10; ctx.fillStyle = colors.accent;
     ctx.beginPath(); ctx.moveTo(1080, 120); ctx.lineTo(1080, 940); ctx.lineTo(330, 940); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
     ctx.fillStyle = colors.accent; ctx.fillRect(0, 0, 1080, 9); ctx.fillRect(0, 1341, 1080, 9);
-    text(overview ? 'FTAP' : 'DOTA MOTO', 64, 88, 46, colors.text, 650, true);
+    text('DOTA MOTO', 64, 88, 46, colors.text, 650, true);
     text('YEAR-END CIVIL WAR 2026', 64, 129, 19, colors.muted, 650, false, 500);
     if (logo) contain(logo, 864, 36, 148, 132);
     text('MATCH MVP', 59, 235, 105, colors.bright, 950, true, 500);
@@ -126,7 +126,7 @@
     if (overview) ctx.translate(0, 40);
     text(card.player.name, 64, 877, overview ? 90 : 80, colors.text, 952, true, 500);
     text(card.team.name.toUpperCase() + ' / ' + card.player.role, 64, 924, 24, colors.bright, 952, false, 600);
-    if (overview) ctx.translate(0, 12);
+    if (overview) ctx.translate(0, card.details ? 12 : 54);
     line(64, 949, 1016, 949, colors.accent);
     if (overview) {
       text('FINAL INVENTORY', 64, 999, 21, colors.muted);
@@ -139,10 +139,11 @@
         else text(slots[i] ? 'NO ICON' : 'EMPTY', x + 25, 1078, 16, colors.muted, 82, false, 500);
         if (slots[i]?.name) text(slots[i].name, x, 1146, 17, colors.text, 124, false, 500);
       });
-      line(64, 1174, 1016, 1174, colors.accent);
-      text('ADMIN-SELECTED MVP', 64, 1227, 19, colors.bright, 500);
-      ctx.textAlign = 'right';
-      text(card.details || 'DOTA 2  /  MATCH OVERVIEW', 1016, 1227, 20, colors.muted, 660, false, 500);
+      if (card.details) {
+        line(64, 1174, 1016, 1174, colors.accent);
+        ctx.textAlign = 'center';
+        text(card.details, 540, 1227, 20, colors.muted, 952, false, 500);
+      }
       return { canvas, warnings };
     }
     text('FINAL INVENTORY', 64, 983, 16, colors.muted, 700, false, 500);
