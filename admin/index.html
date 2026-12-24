@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="../mvp-card.css?v=1">
   <link rel="stylesheet" href="admin.css?v=overview-1">
   <link rel="stylesheet" href="screenshot.css">
+  <link rel="stylesheet" href="predictions.css?v=1">
   <script defer src="../routes.js?v=1"></script>
   <script defer src="../match-data.js?v=1"></script>
   <script defer src="../mvp-card.js?v=4"></script>
@@ -21,7 +22,8 @@
   <script defer src="catalog.js"></script>
   <script defer src="picker.js"></script>
   <script defer src="screenshot.js"></script>
-  <script defer src="admin.js?v=overview-1"></script>
+  <script defer src="predictions.js?v=1"></script>
+  <script defer src="admin.js?v=predictions-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to admin controls</a>
@@ -43,7 +45,39 @@
         <button type="button" aria-pressed="true" aria-controls="tournament-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2v2a5 5 0 0 0 5 5m11-7h4v2a5 5 0 0 1-5 5m-5 3v5m-5 1h10"/></svg>Tournament Management</button>
         <button type="button" aria-pressed="false" aria-controls="mvp-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M7 18c0-6 10-6 10 0"/></svg>MVP Card Creation</button>
         <button type="button" aria-pressed="false" aria-controls="playoffs-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6v6H2m6-3h6v12H8m-6-3h6v6H2m12-9h8"/></svg>Playoffs</button>
+        <button type="button" aria-pressed="false" aria-controls="predictions-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 17v-6h3v6zm6 0V4h3v13zm6 0V8h3v9z"/></svg>Predictions</button>
       </nav>
+      <section id="predictions-panel" aria-labelledby="predictions-title" hidden>
+        <div class="stage-heading">
+          <h2 id="predictions-title">Predictions</h2>
+          <a href="../predictions/" target="_blank" rel="noopener">View public bracket ↗</a>
+          <button id="pred-refresh" type="button">Refresh</button>
+        </div>
+        <p id="pred-note" role="status"></p>
+        <div id="pred-content" hidden>
+          <div id="pred-totals"></div>
+          <div class="pred-filter">
+            <label>Matchup<select id="pred-game"></select></label>
+            <label>Search picks<input id="pred-find" type="search" placeholder="Discord, team or status"></label>
+          </div>
+          <p id="pred-count"></p>
+          <div id="pred-rows"></div>
+          <div class="pred-pager"><button id="pred-prev" type="button">Previous</button><button id="pred-next" type="button">Next</button></div>
+          <h3>Match totals &amp; locks</h3>
+          <p class="stage-hint">Set a start time in Philippine time (PHT) or lock a matchup immediately. Published results always close voting. Only matching pairs count toward team totals.</p>
+          <div id="pred-locks"></div>
+          <details id="pred-settings">
+            <summary>Discord sign-in</summary>
+            <p>Register this exact redirect in the app’s OAuth2 settings. Enter the two numeric IDs below. Changing them signs out prediction users.</p>
+            <code id="pred-redirect"></code>
+            <form id="pred-config">
+              <label>Application ID<input name="client" inputmode="numeric" pattern="[1-9][0-9]{16,19}" required></label>
+              <label>FTAP server ID<input name="guild" inputmode="numeric" pattern="[1-9][0-9]{16,19}" required></label>
+              <button type="submit">Save Discord settings</button>
+            </form>
+          </details>
+        </div>
+      </section>
       <section id="tournament-panel" aria-labelledby="stage-title">
         <div class="stage-heading">
           <h2 id="stage-title">Group stage</h2>

@@ -7,6 +7,7 @@ import { createOpenDota } from './opendota.mjs';
 import { loadCheckinTournament, checkinState, confirmCheckin } from './checkin.mjs';
 import { loadMvpRoster, createMvpCard } from './mvp-card.mjs';
 import { playoffMatches, updatePlayoffs } from './playoffs.mjs';
+import { createPredictions } from './predictions.mjs';
 
 export function createApplication(config) {
   const root = path.resolve(config.root);
@@ -23,7 +24,7 @@ export function createApplication(config) {
   const rootFiles = new Set(['index.html', 'routes.js', 'styles.css', 'app.js', 'community.js', 'teams.css',
     'matches.css', 'matches.js', 'match-data.js', 'match-data.css', 'trophy.js', 'trophy.css',
     'checkin.css', 'checkin.js', 'checkin-data.js', 'mvp-card.js', 'mvp-card.css', 'groups.js', 'playoffs.css']);
-  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
   function json(value, status = 200, extra = {}) {
     return new Response(JSON.stringify(value), { status, headers: {
@@ -57,7 +58,7 @@ export function createApplication(config) {
     return result;
   }
   function sameOrigin(request) {
-    requireValue(request.headers.get('origin') === origin, 'This request must come from the admin portal.', 403);
+    requireValue(request.headers.get('origin') === origin, 'This request must come from the FTAP portal.', 403);
   }
   function csrf(request, current) {
     sameOrigin(request);
@@ -73,9 +74,12 @@ export function createApplication(config) {
     return parsed;
   }
   const cookie = (token, age = 43200) => 'ftap_session=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + age + (secure ? '; Secure' : '');
+  const predictions = createPredictions({ store, tournament, groupStage, playoffs, clock, body, json, csrf,
+    origin, limit, fetcher: config.discordFetcher, discord: config.discord });
   async function api(request, clientIp) {
     const url = new URL(request.url), route = url.pathname;
     if (request.method === 'GET' && route === '/api/health') return json({ ok: true, adminConfigured: Boolean(config.passwordHash) });
+    if (route === '/api/predictions' || route.startsWith('/api/predictions/')) return predictions.publicApi(request, url, clientIp);
     if (request.method === 'GET' && route === '/api/groups') {
       const matches = playoffs().matches.map(({ id, home, away, score, winner }) => ({ id, home, away, score, winner }));
       return json({ groups: groupStage(), playoffs: matches }, 200, { 'Access-Control-Allow-Origin': '*' });
@@ -142,6 +146,7 @@ export function createApplication(config) {
     }
     if (request.method === 'GET' && route === '/api/admin/session') return json({ csrf: current.csrf, username: config.username || 'admin' });
     if (!['GET', 'HEAD'].includes(request.method)) csrf(request, current);
+    if (route === '/api/admin/predictions' || route.startsWith('/api/admin/predictions/')) return predictions.adminApi(request, route);
     if (request.method === 'POST' && route === '/api/admin/logout') {
       store.db.prepare('DELETE FROM sessions WHERE token_hash=?').run(current.token_hash);
       return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
@@ -223,7 +228,7 @@ export function createApplication(config) {
     }
     throw new AppError(404, 'API route not found.');
   }
-  const pageDirectories = ['aegis', 'admin', 'checkin', 'matches', 'tournament'];
+  const pageDirectories = ['aegis', 'admin', 'checkin', 'matches', 'tournament', 'predictions'];
   const pageRedirects = new Map([['index.html', '/'], ['aegis.html', '/aegis/']]);
   for (const page of pageDirectories) {
     pageRedirects.set(page, '/' + page + '/');
@@ -232,6 +237,7 @@ export function createApplication(config) {
   function allowed(relative) {
     return !relative.split(/[\\/]/).some(part => part.startsWith('.')) &&
       (rootFiles.has(relative) || /^aegis[\\/]index\.html$/.test(relative) ||
+        /^predictions[\\/](index\.html|picks\.js|picks\.css|bracket\.mjs)$/.test(relative) ||
         /^tournament[\\/](index\.html|tournament\.js)$/.test(relative) || /^(assets|admin|matches|checkin)[\\/]/.test(relative));
   }
   async function staticFile(request) {
@@ -275,7 +281,8 @@ export function createApplication(config) {
         response.headers.set('Access-Control-Allow-Headers', 'Content-Type');
       }
       response.headers.set('X-Frame-Options', 'DENY');
-      response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      response.headers.set('Referrer-Policy', new URL(request.url).pathname.startsWith('/api/predictions') ?
+        'no-referrer' : 'strict-origin-when-cross-origin');
       // Only the local OCR worker compiles WebAssembly. Keep all pages on the original policy.
       const wasm = new URL(request.url).pathname === '/assets/vendor/ocr/worker.min.js' ? " 'wasm-unsafe-eval'" : '';
       response.headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self'" + wasm + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.cloudflare.steamstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");

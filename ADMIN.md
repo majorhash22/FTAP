@@ -2,6 +2,24 @@
 
 The site includes a Node.js service, a persistent SQLite database, and /admin/. The existing public website and team banners remain in place.
 
+## Predictions
+
+Open **Predictions** in the match desk. **Refresh** loads every submitted pick. Search by Discord name, ID, team or status, or select a matchup. The list shows one current entry per account and matchup, newest edits first. **Projected** means a matchup still depends on imagined seeds or earlier winners. **Changed** means the stored teams no longer match the bracket. Those entries remain available for review. Public totals only include picks for the confirmed pair.
+
+Set the start time for each of the six group games and eight playoff series in Philippine time (UTC+8), then click **Save time** for that row. An empty time leaves predictions open until you lock the game or post a result. **Lock now** takes effect immediately. **Reopen** releases the manual lock and clears an elapsed start time. A published group winner, imported group result or final playoff score closes its matchup regardless of its schedule. If you need to clear a result without reopening picks, set a deadline before the match.
+
+Members can open **Predict group winners** or **Predict the bracket** on the tournament page, or visit `/predictions/` on the Node host. They can try projected seeds, choose winners, and review their draft after Discord sign-in. Only **Save picks** submits changes. A conflicting edit or a newly closed matchup rejects the entire batch. A changed pair can be picked again until locked. Official results always override projections and cannot be modified by voting.
+
+### Discord setup
+
+1. Register an application in the [Discord Developer Portal](https://discord.com/developers/applications). Add the exact OAuth2 redirect shown under **Predictions → Discord sign-in**. On the FTAP Railway host this is `https://ftap-production.up.railway.app/api/predictions/discord/callback`.
+2. Enter the public application ID and the FTAP server ID in that panel. Alternatively set `DISCORD_CLIENT_ID` and `DISCORD_GUILD_ID` on the server. Saved desk settings take precedence. No bot installation or client secret is needed.
+3. Verify sign-in with an FTAP member and check that an account outside the server cannot submit. Until both IDs are configured, the bracket is available for preview only.
+
+The server uses [Discord authorization code flow with PKCE](https://docs.discord.com/developers/topics/oauth2#pkce) and requests only `identify` and `guilds.members.read`. It checks FTAP membership during sign-in and on each save. Tokens live in process memory, separate from admin sessions. Restarting the server or changing the IDs signs voters out. SQLite retains submitted picks, Discord user IDs, usernames and deadlines across restarts. Keep the single Railway service instance and its persistent database volume.
+
+For release checks, confirm `/api/health`, `/tournament/` and `/predictions/` load and an unauthenticated `/api/admin/predictions` request returns 401. If the site fails startup or the access checks fail, restore the prior deployment and keep the database volume intact. The three prediction tables are additive.
+
 ## Start locally
 
 Use Node.js 24 or newer. There are no npm dependencies to install.

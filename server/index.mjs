@@ -16,6 +16,7 @@ const app = createApplication({
   root, origin, database: path.resolve(root, process.env.DATABASE_PATH || '.data/ftap.sqlite'),
   username: process.env.ADMIN_USERNAME || 'admin', passwordHash: process.env.ADMIN_PASSWORD_HASH || '',
   apiKey: process.env.OPENDOTA_API_KEY || '',
+  discord: { client: process.env.DISCORD_CLIENT_ID, guild: process.env.DISCORD_GUILD_ID },
   onError: error => console.error('Server error:', error.code || error.name)
 });
 const server = http.createServer(async (incoming, outgoing) => {

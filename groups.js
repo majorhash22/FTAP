@@ -7,6 +7,9 @@
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const base = local ? location.origin : window.FTAP_CONFIG?.matchApiBaseUrl || location.href;
   const endpoint = new URL('/api/groups', base);
+  for (const link of document.querySelectorAll('.prediction-link')) {
+    link.href = new URL('/predictions/' + link.hash, base).href;
+  }
   const blocks = [...section.querySelectorAll('.groups-grid > section')].map(block => {
     const teams = new Map([...block.querySelectorAll('.group-team')].map(link => {
       const id = [...link.classList].find(name => name.startsWith('team-')).slice(5);

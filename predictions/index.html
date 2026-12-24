@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101417">
+  <title>Predictions | Dota Moto · FTAP</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../styles.css?v=tournament-1">
+  <link rel="stylesheet" href="picks.css?v=1">
+  <script defer src="../community.js?v=optimized-1"></script>
+  <script type="module" src="picks.js?v=1"></script>
+</head>
+<body>
+  <a href="#board" class="skip-link">Skip to picks</a>
+  <header class="container mast">
+    <a href="../" class="brand-name" aria-label="FTAP home"><span class="brand-ft">FT</span><span class="brand-ap">AP</span></a>
+    <a class="back" href="../tournament/#playoffs">← Official bracket</a>
+    <div id="account" hidden><span id="user"></span><button id="logout">Sign out</button></div>
+  </header>
+  <main>
+    <div class="banner">
+      <div class="container">
+        <p class="section-label">Dota Moto · Year-End Civil War 2026</p>
+        <h1>Predictions</h1>
+        <p>Pick each winner. Make changes until the matchup locks.</p>
+      </div>
+    </div>
+    <div class="container">
+      <nav id="stages" aria-label="Prediction stage">
+        <a href="#groups">Group stage <span id="group-count"></span></a>
+        <a href="#playoffs">Playoffs <span id="playoff-count"></span></a>
+      </nav>
+      <div class="intro">
+        <p id="instructions">Loading matchups…</p>
+        <button id="reset" hidden>Discard changes</button>
+      </div>
+      <section id="board" aria-label="Pick winners" tabindex="-1"></section>
+      <p id="privacy">FTAP admins can see your Discord username, account ID and submitted picks. Everyone else sees totals for confirmed matchups. All times are in PHT.</p>
+    </div>
+  </main>
+  <footer>
+    <div class="container actions">
+      <div>
+        <strong id="summary"></strong>
+        <p id="feedback" role="status"></p>
+      </div>
+      <a id="signin" href="/api/predictions/discord" class="button button-primary" hidden>Sign in with Discord</a>
+      <button id="save" class="button button-primary" hidden>Save picks</button>
+      <button id="reload" class="button button-outline" hidden>Reload</button>
+    </div>
+  </footer>
+</body>
+</html>

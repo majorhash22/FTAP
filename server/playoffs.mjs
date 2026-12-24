@@ -17,6 +17,10 @@ const series = rounds.flatMap(([bracket, round, bestOf, games]) =>
     id, bracket, round, bestOf, number: games.length > 1 ? i + 1 : null, sources: [home, away]
   })));
 
+export const playoffFeeds = new Map(series.map(({ id, sources }) => [id, {
+  home: sources[0] || null, away: sources[1] || null
+}]));
+
 function participant(source, results) {
   if (!source) return null;
   const match = results.get(source.id);
