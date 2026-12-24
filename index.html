@@ -8,7 +8,7 @@
   <title>FTAP | Full-Time Adulting, Part-Time Gaming</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preload" as="image" href="assets/optimized/gamingbg.webp" imagesrcset="assets/optimized/gamingbg-960.webp 960w, assets/optimized/gamingbg.webp 1672w" imagesizes="100vw" fetchpriority="high">
-  <link rel="stylesheet" href="styles.css?v=groups-3">
+  <link rel="stylesheet" href="styles.css?v=prizes-1">
   <link rel="stylesheet" href="playoffs.css?v=4">
   <script defer src="routes.js?v=1"></script>
   <script defer src="community.js?v=optimized-1"></script>
@@ -80,6 +80,27 @@
         </section>
         <div id="event-list" class="event-list" hidden></div>
       </div>
+    </section>
+
+    <section class="prize-pool container" id="prize-pool" aria-labelledby="prize-title">
+      <h2 id="prize-title">Prize Pool Distribution</h2>
+      <dl class="prize-list">
+        <div class="prize-champion">
+          <dt>Grand Champion</dt>
+          <dd>
+            <span class="prize-emblem" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 3h12v5a6 6 0 0 1-12 0zM6 5H2v1a5 5 0 0 0 5 5m11-6h4v1a5 5 0 0 1-5 5m-5 3v4m-4 3h8m-6 0 2-3 2 3"/>
+              </svg>
+            </span>
+            ₱5,000
+          </dd>
+        </div>
+        <div><dt>1st Runner-Up</dt><dd>₱2,000</dd></div>
+        <div><dt>2nd Runner-Up</dt><dd>₱1,000</dd></div>
+        <div><dt>3rd Runner-Up</dt><dd>₱500</dd></div>
+      </dl>
+      <p class="prize-total"><span class="section-label">Total Prize Pool</span> <strong>₱8,500</strong></p>
     </section>
 
     <section class="tournament-teams-section section" id="tournament-teams" aria-labelledby="teams-title">
