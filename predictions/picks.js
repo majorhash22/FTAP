@@ -136,7 +136,7 @@ function start() {
     $('instructions').textContent = active ?
       'Place the six teams in the opening slots. Pick each winner to advance them. Upper bracket losers drop to the lower bracket.' :
       entry ? 'Your submitted bracket is locked. Results update as the organizers publish each series.' :
-      signed ? 'You did not submit a bracket before the deadline.' : 'Sign in with your check-in signature to see your submitted bracket.';
+      signed ? 'You did not submit a bracket before the deadline.' : 'Sign in with your FTAP signature to see your submitted bracket.';
     const final = games.find(g => g.id === 'gf');
     const champ = node('div', '', 'champion');
     champ.append(node('span', 'Your champion', 'section-label'));
@@ -159,7 +159,7 @@ function start() {
     $('save').textContent = entry ? 'Update bracket' : 'Submit bracket';
     $('account').hidden = !signed;
     $('logout').disabled = busy;
-    $('user').textContent = signed ? state.account.name + ' · ' + label(state.account.team) : '';
+    $('user').textContent = signed ? state.account.name + ' · ' + (state.account.guest ? 'Guest' : label(state.account.team)) : '';
     $('phase').textContent = active ? 'Entries open' : 'Entries closed';
     $('deadline').textContent = (active ? 'Closes ' : 'Closed ') + 'December 26, 2026 at 5:00 PM PHT';
     $('summary').textContent = active ? count + ' / ' + total + ' picked' +
@@ -167,7 +167,7 @@ function start() {
       entry.status + ' · ' + entry.correct + ' / ' + total + ' correct' : 'Entries closed';
     if (!$('feedback').textContent) notify(!state.enabled ? 'Signatures are not available. Contact the organizer.' :
       !active ? (entry?.status === 'Winner' ? 'Perfect bracket! You won.' : 'Only a perfect bracket wins.') :
-      !signed ? 'Use your FTAP check-in signature to submit.' :
+      !signed ? 'Use your FTAP signature to submit.' :
       entry && !modified ? 'Saved ' + date(entry.updated) : count === total ?
       'Review your bracket and submit before the deadline.' : 'Complete all eight series to submit.');
     countdown();

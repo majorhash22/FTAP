@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../styles.css?v=tournament-1">
   <link rel="stylesheet" href="picks.css?v=2">
   <script defer src="../community.js?v=optimized-1"></script>
-  <script type="module" src="picks.js?v=2"></script>
+  <script type="module" src="picks.js?v=3"></script>
 </head>
 <body>
   <a href="#board" class="skip-link">Skip to bracket</a>
@@ -38,7 +38,7 @@
         <button id="reset" hidden>Discard changes</button>
       </div>
       <section id="board" class="bracket" aria-label="Playoff bracket" tabindex="-1"></section>
-      <p id="privacy">One bracket per roster player, including substitutes. Use your FTAP check-in signature on any device to view or update your entry. Keep it private. Signing in here leaves attendance unchanged.</p>
+      <p id="privacy">One bracket per player, substitute or invited guest. Use your private FTAP signature on any device to view or update your entry. Signing in here leaves attendance unchanged.</p>
     </div>
   </main>
   <footer>
@@ -56,9 +56,9 @@
     <button id="cancel" class="dialog-close" type="button" aria-label="Close">×</button>
     <p class="section-label red-label">Dota Moto · Perfect bracket</p>
     <h2 id="access-title">Open your bracket</h2>
-    <p>Paste the private signature you received for FTAP check-in. You’ll see your player name before submitting.</p>
+    <p>Paste your private check-in or guest signature exactly as received. You’ll see your name before submitting.</p>
     <form id="login" autocomplete="off" method="dialog">
-      <label>Check-in signature<input id="signature" type="password" autocomplete="off" maxlength="80" placeholder="FTAP-••••-••••-••••-••••-••••" spellcheck="false" required></label>
+      <label>FTAP signature<input id="signature" type="password" autocomplete="off" autocapitalize="none" maxlength="128" placeholder="FTAP-…" spellcheck="false" required></label>
       <p id="access-error" role="alert"></p>
       <button type="submit" class="button button-primary">Open bracket</button>
     </form>

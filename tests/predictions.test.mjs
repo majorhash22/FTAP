@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { randomBytes } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { createApplication } from '../server/app.mjs';
 import { openStore } from '../server/store.mjs';
 import { newSession, digest } from '../server/auth.mjs';
 import { issueCheckinSignatures, loadCheckinTournament } from '../server/checkin.mjs';
 import { updatePlayoffs } from '../server/playoffs.mjs';
+import { guestKey, predictionGuests } from '../server/prediction-guests.mjs';
 
 const origin = 'https://example.test', root = fileURLToPath(new URL('../', import.meta.url));
 const base = '/api/predictions', desk = '/api/admin/predictions';
@@ -76,6 +77,30 @@ test('valid signatures work for pending substitutes and confirmed starters witho
   assert.doesNotMatch(JSON.stringify(report), /FTAP-[A-F0-9]{4}-|code_hash|csrf|signature/i);
   const stored = JSON.stringify(store.db.prepare('SELECT * FROM bracket_entries').all());
   assert.ok(!stored.includes(reserve.signature) && !stored.includes(digest(reserve.signature)));
+});
+
+test('guest passes are scoped to one guest and one event, separate from check-in', async t => {
+  const { call, get, admin } = fixture(t);
+  const invites = predictionGuests(tournament.id);
+  assert.deepEqual(invites.map(invite => invite.key), ['guest:zip']);
+  assert.equal(invites[0].publicKey.type, 'public');
+  assert.deepEqual(predictionGuests('other-tournament'), []);
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const sample = { event: tournament.id, key: 'guest:sample', publicKey };
+  const code = 'FTAP-GUEST-' + sign(null, Buffer.from('ftap:predictions:' + sample.event + ':' + sample.key),
+    privateKey).toString('base64url');
+  assert.equal(guestKey(code, [sample]), sample.key);
+  assert.equal(guestKey(code, [{ ...sample, event: 'other-tournament' }]), null);
+  assert.equal(guestKey(code, [{ ...sample, key: 'guest:other' }]), null);
+  assert.equal(guestKey(code.slice(0, -1), [sample]), null);
+  assert.equal(guestKey(code, invites), null);
+  assert.equal((await call(base + '/login', {}, { signature: code })).status, 401);
+  const report = await get(desk, admin);
+  assert.equal(report.participantCount, 36);
+  assert.equal(report.rosterSize, 35);
+  const roster = await get('/api/checkin');
+  assert.equal(roster.teams.flatMap(team => team.players).some(p => p.name === 'Zip'), false);
+  assert.doesNotMatch(JSON.stringify(await get(base)), /guest:zip|Zip|publicKey/);
 });
 
 test('public preview, session origin, CSRF, sign-out, expiry and admin boundaries', async t => {

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { AppError, requireValue } from './domain.mjs';
 import { digest } from './auth.mjs';
 import { playoffFeeds, playoffMatches } from './playoffs.mjs';
+import { predictionGuests, guestKey } from './prediction-guests.mjs';
 import { project, samePair, selections } from '../predictions/bracket.mjs';
 
 export const CLOSES_AT = Date.parse('2026-12-26T17:00:00+08:00');
@@ -55,6 +56,9 @@ export function createPredictions({ store, tournament, checkinTournament, playof
   const players = new Map(checkinTournament.teams.flatMap(team => team.players.map(p => [
     p.key, { name: p.name, team: team.id, reserve: p.reserve }
   ])));
+  const guests = predictionGuests(event);
+  const participants = new Map(players);
+  for (const guest of guests) participants.set(guest.key, { name: guest.name, team: null, guest: true });
   db.exec('CREATE TABLE IF NOT EXISTS bracket_entries (' +
     'event TEXT NOT NULL, player TEXT NOT NULL, picks TEXT NOT NULL, version INTEGER NOT NULL, ' +
     'updated INTEGER NOT NULL, PRIMARY KEY(event,player))');
@@ -76,10 +80,11 @@ export function createPredictions({ store, tournament, checkinTournament, playof
     return sessions.get(key);
   }
   function login(request, data) {
-    const code = typeof data.signature === 'string' && data.signature.length <= 80 ? data.signature.trim().toUpperCase() : '';
+    const code = typeof data.signature === 'string' && data.signature.length <= 128 ? data.signature.trim() : '';
     // Read only. Attendance status and the check-in deadline do not affect entry.
-    const key = /^FTAP(?:-[A-F0-9]{4}){5}$/.test(code) && findCode.get(event, digest(code))?.roster_key;
-    requireValue(players.has(key), 'That signature does not match a current FTAP player.', 401);
+    const rosterKey = /^FTAP(?:-[A-F0-9]{4}){5}$/i.test(code) && findCode.get(event, digest(code.toUpperCase()))?.roster_key;
+    const key = players.has(rosterKey) ? rosterKey : guestKey(code, guests);
+    requireValue(key, 'That signature does not match a participant in this contest.', 401);
     const now = clock();
     for (const [id, row] of sessions) if (row.expires <= now) sessions.delete(id);
     requireValue(sessions.size < 2000, 'Sign-in is busy. Please try again later.', 429);
@@ -91,18 +96,18 @@ export function createPredictions({ store, tournament, checkinTournament, playof
   function snapshot(user, admin = false) {
     const now = clock(), open = now < CLOSES_AT;
     const official = new Map(playoffs().matches.map(game => [game.id, game]));
-    const data = { event, teams, matches, now, open, closesAt: CLOSES_AT, enabled: !!hasCodes.get(event),
+    const data = { event, teams, matches, now, open, closesAt: CLOSES_AT, enabled: guests.length > 0 || !!hasCodes.get(event),
       decided: [...official.values()].filter(game => game.winner).length };
     function entry(row) {
       const picks = JSON.parse(row.picks);
-      return { player: players.get(row.player), picks, updated: row.updated, version: row.version, ...grade(picks, official, !open) };
+      return { player: participants.get(row.player), picks, updated: row.updated, version: row.version, ...grade(picks, official, !open) };
     }
     if (admin) {
       const entries = db.prepare('SELECT * FROM bracket_entries WHERE event=? ORDER BY updated DESC, player').all(event).map(entry);
-      return { ...data, entries, rosterSize: players.size };
+      return { ...data, entries, rosterSize: players.size, participantCount: participants.size };
     }
     const row = user && mine.get(event, user.key);
-    return { ...data, account: user ? { ...players.get(user.key), csrf: user.csrf } : null, entry: row ? entry(row) : null };
+    return { ...data, account: user ? { ...participants.get(user.key), csrf: user.csrf } : null, entry: row ? entry(row) : null };
   }
   function save(request, user, data) {
     requireValue(data.event === event, 'Reload this tournament before submitting.', 409);
@@ -132,7 +137,7 @@ export function createPredictions({ store, tournament, checkinTournament, playof
       return login(request, await body(request));
     }
     if (request.method === 'POST' && ['/api/predictions', '/api/predictions/logout'].includes(route)) {
-      requireValue(user, 'Enter your FTAP check-in signature to open your bracket.', 401);
+      requireValue(user, 'Enter your FTAP signature to open your bracket.', 401);
       csrf(request, user);
       if (route.endsWith('/logout')) {
         sessions.delete(sessionKey(request));

@@ -13,6 +13,7 @@
   function mount(api) {
     let state, teams, games, generation = 0, expanded = false;
     const name = id => teams.get(id)?.name || 'TBD';
+    const affiliation = player => player.guest ? 'Guest' : name(player.team) + (player.reserve ? ' · Sub' : '');
     const champion = row => row.picks.find(p => p.id === 'gf').choice;
     function badge(id) {
       const img = el('img');
@@ -25,7 +26,7 @@
       details.open = expanded;
       const summary = el('summary');
       const player = el('div', row.player.name);
-      player.append(el('small', name(row.player.team) + (row.player.reserve ? ' · Sub' : '')));
+      player.append(el('small', affiliation(row.player)));
       const champ = el('div', '', 'pred-champion');
       const team = el('div', name(champion(row)));
       team.append(el('small', 'Champion'));
@@ -55,7 +56,7 @@
       if (!state) return;
       const query = $('find').value.trim().toLowerCase(), status = $('filter').value;
       const rows = state.entries.filter(row => (!status || status === row.status) &&
-        [row.player.name, name(row.player.team), name(champion(row))].some(s => s.toLowerCase().includes(query)));
+        [row.player.name, affiliation(row.player), name(champion(row))].some(s => s.toLowerCase().includes(query)));
       $('count').textContent = !rows.length ? (state.entries.length ? 'No matching brackets.' : 'No brackets submitted yet.') :
         'Showing ' + rows.length + ' of ' + state.entries.length + ' · Latest edits first · PHT';
       $('expand').disabled = !rows.length;
@@ -66,7 +67,7 @@
       teams = new Map(state.teams.map(team => [team.id, team]));
       games = new Map(state.matches.map(game => [game.id, game]));
       const metrics = [
-        ['Brackets submitted', state.entries.length + ' / ' + state.rosterSize],
+        ['Brackets submitted', state.entries.length + ' / ' + state.participantCount],
         ['Series decided', state.decided + ' / ' + games.size],
         ['Perfect winners', state.open || state.decided !== games.size ? '—' :
           String(state.entries.filter(e => e.status === 'Winner').length)]
