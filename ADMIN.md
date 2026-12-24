@@ -33,6 +33,28 @@ Slots marked **From bracket** follow their earlier result. To remove a manual as
 
 ## MVP Card Creation
 
+### Manual entry
+
+1. Open **MVP Card Creation**. **Manual entry** works without a match ID. Choose the roster player directly, or choose a team first to narrow the list. The roster provides the name, photo, role, team logo and colors.
+2. Choose a hero. Enter kills, deaths, assists, GPM and XPM as whole numbers. Zero is valid. The preview updates with every change.
+3. Select any of the six inventory slots or the neutral slot. Search by name or abbreviation, then select an icon or press Enter for the first result. The neutral slot lists neutral items first. Search covers both groups. Leave unused slots empty or choose **Clear slot**.
+4. Under **Match details**, optionally select the opponent, enter both scores and add the duration in minutes and seconds (for example, 38:15). The scores are displayed from the MVP team’s perspective.
+5. Review the preview and choose **Download PNG**. It saves the exact 1080 × 1350 canvas. **Reset card**, sign-out and reload clear the draft.
+
+Names and search keys are bundled from [OpenDota dotaconstants](https://github.com/odota/dotaconstants) 10.10.0. The picker uses Steam thumbnails. The export uses the existing authenticated image route. Missing images fall back to names. If an entry is absent, enter its name and select **Use typed name**.
+
+### Optional screenshot autofill
+
+Choose, drop or paste a screenshot into **Manual entry**. Use the English Dota 2 post-game **Overview** with one player selected. Include the hero portraits, player name, inventory, K/D/A and the complete **vs your averages** panel. Keep the original proportions. The reader accepts PNG, JPEG or WebP up to 15 MB, 16 megapixels and 8192 pixels per edge.
+
+A recognized layout replaces the local draft. Check the player, hero and five stats against **Check source screenshot**. If the name is ambiguous, choose the roster player. If text recognition fails, fill in the fields manually. The six inventory icons and neutral icon come from the screenshot. Select a slot to replace the icon, caption the original crop or restore it.
+
+The screenshot stays in the browser. The bundled Tesseract.js worker and English model load from `assets/vendor/ocr/`. Only the worker response allows WebAssembly compilation. Keep the assets and server policy together.
+
+Manual and screenshot cards are download-only. They cannot publish results or change standings. **Match ID** keeps its own independent draft for the import and publishing workflow below.
+
+### Match ID
+
 1. In **Roster account IDs**, optionally save each player's numeric Dota Friend ID, Steam64 ID, or numeric steamcommunity.com/profiles/ URL. Vanity URLs need a numeric ID instead.
 2. Enter a completed Dota match ID and select **Fetch match**.
 3. When at least three known players on each side identify different roster teams, the portal selects their fixture and sides automatically. Otherwise, select the fixture and the team that played Radiant; Dire is its opponent.

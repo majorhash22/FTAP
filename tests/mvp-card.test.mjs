@@ -115,6 +115,25 @@ async function appFixture(t, extra = {}) {
   csrf = login.value.csrf;
   return { app, store, call };
 }
+test('screenshot recognition uses local assets and allows WebAssembly only in its worker', async t => {
+  const { call } = await appFixture(t);
+  const worker = '/assets/vendor/ocr/worker.min.js';
+  for (const path of ['/admin/', '/admin/overview.js', '/admin/screenshot.js', '/admin/screenshot.css',
+    '/admin/catalog.js', '/admin/picker.js',
+    '/assets/vendor/ocr/tesseract.min.js', worker, '/assets/vendor/ocr/tesseract-core-lstm.wasm.js',
+    '/assets/vendor/ocr/eng.traineddata.gz', '/api/admin/state', '/']) {
+    const { response } = await call(path);
+    assert.equal(response.status, 200, path);
+    const csp = response.headers.get('content-security-policy');
+    assert.equal(csp.includes("'wasm-unsafe-eval'"), path === worker, path);
+    assert.ok(!csp.includes("'unsafe-eval'"));
+    assert.match(csp, /connect-src 'self';/);
+  }
+  const invalid = await call('/api/admin/publish', 'POST', { ...options, stats: { kills: 22 } });
+  assert.ok(invalid.response.status >= 400 && invalid.response.status < 500);
+  assert.deepEqual((await call('/api/results')).value.results, {});
+});
+
 test('preview cards use authenticated, CSRF-protected imported data and persist with published results', async t => {
   const { call } = await appFixture(t);
   const imported = await call('/api/admin/import', 'POST', { matchId: '123456789' });

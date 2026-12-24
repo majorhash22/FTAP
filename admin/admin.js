@@ -5,6 +5,17 @@
   let csrf = '', state = null, draft = null;
   let identityContext = '', cardEpoch = 0, currentCard = null, currentCanvas = null;
   const names = new Map();
+  const screenshot = window.FTAPScreenshots.mount($('#screenshot-panel'));
+  function selectMvpSource(id) {
+    for (const button of document.querySelectorAll('.mvp-source button')) {
+      const target = button.getAttribute('aria-controls');
+      button.setAttribute('aria-pressed', String(target === id));
+      document.getElementById(target).hidden = target !== id;
+    }
+  }
+  for (const button of document.querySelectorAll('.mvp-source button')) {
+    button.addEventListener('click', () => selectMvpSource(button.getAttribute('aria-controls')));
+  }
   function showPanel(id) {
     for (const button of document.querySelectorAll('.desk-nav button')) {
       const target = button.getAttribute('aria-controls');
@@ -20,6 +31,8 @@
     $('#admin-status').dataset.state = kind;
   }
   function signOutView() {
+    screenshot.clear();
+    selectMvpSource('screenshot-panel');
     resetCard(); identityContext = '';
     showPanel('tournament-panel');
     $('#stage-board').replaceChildren();
@@ -334,6 +347,7 @@
   }
   async function loadState() {
     state = await api('state');
+    screenshot.roster(state.tournament.teams);
     state.tournament.teams.forEach(team => names.set(team.id, team.name));
     const selected = $('#fixture-select').value;
     $('#fixture-select').replaceChildren(option('', 'Choose a fixture'));

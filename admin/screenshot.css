@@ -1,0 +1,84 @@
+/* Screenshot drafts share the match desk's typography and colors. */
+.mvp-source { display:flex; gap:22px; border-bottom:1px solid var(--border) }
+.mvp-source button, #shot-clear { font:600 14px var(--sans); background:none; padding:10px 0; color:var(--muted); border:0 }
+.mvp-source button { border-bottom:2px solid transparent; padding:8px 2px 14px }
+.mvp-source [aria-pressed=true] { color:var(--text); border-color:var(--accent-bright) }
+.mvp-source button:hover, #shot-clear:hover { color:white }
+.shot-heading { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.shot-heading h2 { margin:0 }
+#shot-clear { text-decoration:underline; text-underline-offset:3px }
+#shot-status { font-size:14px; line-height:1.6; color:var(--muted); margin:8px 0 0 }
+.shot-upload { position:relative; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; text-align:center; gap:8px; margin:20px 0 12px; border:1px dashed #6a767c; padding:13px 16px; background:#101619; color:var(--muted); overflow:hidden }
+.shot-upload svg { width:21px; height:21px; color:var(--accent-bright); stroke:currentColor; stroke-width:1.6; fill:none; stroke-linecap:round; stroke-linejoin:round }
+.shot-upload input { position:absolute; margin:0; padding:0; inset:0; height:100%; width:100%; opacity:0; cursor:pointer }
+.shot-upload:hover, .shot-upload.dragging, .shot-upload:focus-within { background:#201e20; border-color:var(--accent-bright) }
+.shot-upload strong { color:var(--text); border-bottom:1px solid var(--accent-bright); padding-bottom:2px }
+#shot-status { font-size:13px }
+#shot-status[data-state=error] { color:#ffb4a9 }
+#shot-status[data-state=check] { color:#e8cc93 }
+#shot-status[data-state=ready] { color:#b2dcba }
+#shot-review { margin-top:20px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:clamp(20px,3vw,40px) }
+#shot-editor { display:grid; gap:15px }
+#shot-editor label { margin:0; font-size:13px; line-height:1.5 }
+#shot-editor :is(input,select) { padding:10px 12px; font-size:16px; min-height:45px; margin-top:6px }
+.shot-numbers { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px 10px; margin-bottom:5px }
+.shot-numbers label { grid-column:span 2 }
+.shot-numbers label:nth-child(n+4) { grid-column:span 3 }
+.shot-numbers input { font-variant-numeric:tabular-nums }
+.shot-details { border:0; border-top:1px solid var(--border); padding:0; background:none }
+.shot-details summary { padding:14px 28px 14px 0; font:600 14px/1.5 var(--sans) }
+.shot-details summary::after { top:11px }
+.shot-details summary span { font-weight:400; font-size:12px; margin-left:4px; color:var(--muted) }
+#shot-original canvas { display:block; width:100%; height:auto }
+.shot-output { display:grid; gap:10px; justify-items:stretch; min-width:0; text-align:center }
+.shot-output small { font-size:12px; color:var(--muted) }
+#shot-preview { background:#101619; color:var(--muted); font-size:14px }
+#shot-preview:not(:has(canvas)) { padding:50px 18px }
+#shot-download { min-width:0; width:100%; margin:0 }
+#shot-download:disabled { opacity:.5; cursor:default; transform:none }
+@media(max-width:720px) {
+  #shot-review { grid-template-columns:minmax(0,1fr) }
+  .mvp-source { gap:16px }
+  .mvp-source button { font-size:13px }
+}
+.shot-pair, .shot-score { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.shot-score { grid-template-columns:repeat(3,minmax(0,1fr)); margin-block:14px }
+.shot-label { display:block; margin-bottom:6px; color:var(--text); font-size:13px }
+#shot-editor[aria-busy=true] { opacity:.6 }
+#shot-hint { color:#e8cc93 }
+#shot-hint:empty { display:none }
+#shot-items { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px }
+.asset-slot, .asset-choice, #asset-picker button { color:var(--text); border:1px solid #475157; background:#141b1f; font:500 13px/1.3 var(--sans) }
+.asset-slot { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-width:0; min-height:64px; padding:7px 4px }
+.asset-slot:not(.filled) { color:#b9c5cc; border-style:dashed }
+.asset-slot:not(.filled)::before { content:'+'; color:var(--accent-bright); font-size:20px; line-height:1 }
+.asset-slot img, .asset-slot canvas { width:54px; height:38px; object-fit:contain }
+.asset-slot span { max-width:100%; overflow-wrap:anywhere; font-size:12px }
+#shot-hero, #shot-items .asset-slot:last-child { width:100%; flex-direction:row; gap:10px; min-height:45px; padding:6px 12px; justify-content:start }
+#shot-hero img, #shot-hero canvas { width:62px; height:35px }
+#shot-hero span { font-size:15px }
+#shot-items .asset-slot:last-child { grid-column:1/-1; border-color:#b79a6c }
+#shot-items .asset-slot:last-child.filled::before { content:'Neutral'; color:#dec59c; font-size:12px }
+#asset-picker { width:min(690px,94vw); max-height:92dvh; margin:auto; padding:20px; border:1px solid #59646b; color:var(--text); background:#151c20 }
+#asset-picker::backdrop { background:rgb(0 0 0/.75) }
+#asset-picker h3 { margin:0; font:500 25px var(--serif) }
+#asset-picker #asset-close { padding:0; width:40px; height:40px; font-size:24px }
+#asset-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(105px,1fr)); gap:7px; margin:14px 0; overflow:auto; max-height:47dvh; min-height:105px; padding:4px; align-content:start }
+#asset-picker .asset-choice { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:92px; gap:6px; padding:7px; font-size:12px; overflow-wrap:anywhere }
+.asset-choice img { width:74px; height:47px; object-fit:contain }
+.asset-more { grid-column:1/-1; padding:11px }
+#asset-actions { display:flex; gap:10px; flex-wrap:wrap }
+#asset-actions button { padding:11px }
+#asset-actions button:disabled { opacity:.45; cursor:default }
+#asset-picker button:hover:enabled, #shot-editor .asset-slot:hover { border-color:var(--accent-bright); background:#272123 }
+@media(min-width:721px) {
+  .shot-output { position:sticky; top:18px }
+}
+@media(max-width:520px) {
+  .shot-pair { grid-template-columns:minmax(0,1fr) }
+  #shot-editor :is(input,select) { padding-inline:7px }
+  #asset-picker { padding:12px }
+  #asset-grid { grid-template-columns:repeat(auto-fit,minmax(80px,1fr)) }
+  #asset-actions button { padding:9px; font-size:12px }
+  .shot-upload svg { display:none }
+}

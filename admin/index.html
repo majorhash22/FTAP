@@ -11,11 +11,17 @@
   <link rel="stylesheet" href="../match-data.css?v=1">
   <link rel="stylesheet" href="../teams.css?v=mvp-1">
   <link rel="stylesheet" href="../mvp-card.css?v=1">
-  <link rel="stylesheet" href="admin.css?v=playoffs-1">
+  <link rel="stylesheet" href="admin.css?v=overview-1">
+  <link rel="stylesheet" href="screenshot.css">
   <script defer src="../routes.js?v=1"></script>
   <script defer src="../match-data.js?v=1"></script>
-  <script defer src="../mvp-card.js?v=2"></script>
-  <script defer src="admin.js?v=playoffs-1"></script>
+  <script defer src="../mvp-card.js?v=3"></script>
+  <script defer src="../assets/vendor/ocr/tesseract.min.js"></script>
+  <script defer src="overview.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="picker.js"></script>
+  <script defer src="screenshot.js"></script>
+  <script defer src="admin.js?v=overview-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to admin controls</a>
@@ -55,6 +61,80 @@
         <div id="playoffs-board"></div>
       </section>
       <div id="mvp-panel" hidden>
+      <div class="mvp-source" role="group" aria-label="MVP card source">
+        <button type="button" aria-controls="screenshot-panel" aria-pressed="true">Manual entry</button>
+        <button type="button" aria-controls="match-id-panel" aria-pressed="false">Match ID</button>
+      </div>
+      <section id="screenshot-panel" class="admin-panel" aria-labelledby="shot-title">
+        <div class="shot-heading">
+          <h2 id="shot-title">Create MVP card</h2>
+          <button type="button" id="shot-clear">Reset card</button>
+        </div>
+        <label class="shot-upload" id="shot-drop">
+          <input id="shot-file" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Autofill from screenshot">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
+          <span><strong>Autofill from screenshot</strong> · Choose, drop or paste a Dota 2 player Overview</span>
+        </label>
+        <p id="shot-status" role="status">Optional · PNG, JPG or WebP up to 15 MB. Screenshots stay in this browser.</p>
+        <div id="shot-review">
+          <div class="shot-fields">
+            <form id="shot-editor" autocomplete="off">
+              <div class="shot-pair">
+                <label>Team<select id="shot-team"></select></label>
+                <label>Roster player<select id="shot-player" required></select></label>
+              </div>
+              <div>
+                <span class="shot-label">Hero</span>
+                <button id="shot-hero" class="asset-slot" type="button" aria-haspopup="dialog"></button>
+              </div>
+              <div class="shot-numbers">
+                <label>Kills<input name="kills" inputmode="numeric" placeholder="—" required maxlength="3" pattern="[0-9]{1,3}"></label>
+                <label>Deaths<input name="deaths" inputmode="numeric" placeholder="—" required maxlength="3" pattern="[0-9]{1,3}"></label>
+                <label>Assists<input name="assists" inputmode="numeric" placeholder="—" required maxlength="3" pattern="[0-9]{1,3}"></label>
+                <label>GPM<input name="gold_per_min" inputmode="numeric" placeholder="—" required maxlength="4" pattern="[0-9]{1,4}"></label>
+                <label>XPM<input name="xp_per_min" inputmode="numeric" placeholder="—" required maxlength="4" pattern="[0-9]{1,4}"></label>
+              </div>
+              <div>
+                <span class="shot-label">Final inventory</span>
+                <div id="shot-items" role="group" aria-label="Six inventory slots and one neutral item"></div>
+              </div>
+              <details class="shot-details" id="shot-match">
+                <summary>Match details <span>Optional</span></summary>
+                <label>Opponent<select id="shot-opponent"></select></label>
+                <div class="shot-score">
+                  <label>Our score<input name="score" inputmode="numeric" maxlength="3" pattern="[0-9]{1,3}" placeholder="—"></label>
+                  <label>Their score<input name="against" inputmode="numeric" maxlength="3" pattern="[0-9]{1,3}" placeholder="—"></label>
+                  <label>Duration<input name="duration" maxlength="6" pattern="[0-9]{1,3}:[0-5][0-9]" placeholder="mm:ss" title="Minutes and seconds, e.g. 38:15"></label>
+                </div>
+              </details>
+            </form>
+            <details class="shot-details" id="shot-source" hidden>
+              <summary>Check source screenshot</summary>
+              <div id="shot-original"></div>
+            </details>
+          </div>
+          <div class="shot-output">
+            <div id="shot-preview"></div>
+            <button type="button" id="shot-download" class="button button-primary" disabled>Download PNG</button>
+            <small id="shot-hint" role="status"></small>
+            <small>1080 × 1350 px · Download only. No result is published.</small>
+          </div>
+        </div>
+        <dialog id="asset-picker" aria-labelledby="asset-title">
+          <div class="shot-heading">
+            <h3 id="asset-title"></h3>
+            <button type="button" id="asset-close" aria-label="Close picker">×</button>
+          </div>
+          <input id="asset-search" type="search" autocomplete="off" maxlength="42" aria-label="Search" autofocus>
+          <div id="asset-grid"></div>
+          <div id="asset-actions">
+            <button type="button" id="asset-reset">Restore screenshot</button>
+            <button type="button" id="asset-clear">Clear slot</button>
+            <button type="button" id="asset-text">Use typed name</button>
+          </div>
+        </dialog>
+      </section>
+      <div id="match-id-panel" hidden>
       <section class="admin-panel" aria-labelledby="import-title">
         <h2 id="import-title">Import match</h2>
         <form id="import-form" class="admin-import-form">
@@ -86,6 +166,7 @@
         <p class="admin-help">Use a Dota Friend ID, Steam64 ID, or numeric steamcommunity.com/profiles/ link. Blank entries are allowed. A match is auto-matched when at least three known players on each side identify different teams.</p>
         <form id="roster-form"><div id="roster-fields"></div><button class="button button-primary" type="submit">Save roster IDs</button></form>
       </details>
+      </div>
       </div>
     </div>
     <noscript><p>JavaScript is required for admin sign-in and importing matches.</p></noscript>

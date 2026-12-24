@@ -1,0 +1,41 @@
+Browser OCR for the FTAP match desk
+
+These browser files are served locally and require no CDN or API key.
+Original npm distributions and paths
+
+tesseract.js 6.0.1 (Apache-2.0)
+  dist/tesseract.min.js and dist/worker.min.js with their LICENSE.txt files
+  https://www.npmjs.com/package/tesseract.js/v/6.0.1
+
+tesseract.js-core 6.1.2 (Apache-2.0)
+  tesseract-core-lstm.wasm.js, portable LSTM build with embedded WebAssembly
+  https://www.npmjs.com/package/tesseract.js-core/v/6.1.2
+
+@tesseract.js-data/eng 1.0.0 (MIT package)
+  4.0.0_best_int/eng.traineddata.gz, English Tesseract language data
+  https://www.npmjs.com/package/@tesseract.js-data/eng/v/1.0.0
+  https://github.com/tesseract-ocr/tessdata_fast
+
+The Apache License is included in LICENSE. Bundle notices are kept alongside
+the minified scripts. No source maps are needed at runtime.
+
+MIT License
+Copyright (c) Balearica and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions.
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -275,7 +275,9 @@ export function createApplication(config) {
       }
       response.headers.set('X-Frame-Options', 'DENY');
       response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-      response.headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.cloudflare.steamstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+      // Only the local OCR worker compiles WebAssembly. Keep all pages on the original policy.
+      const wasm = new URL(request.url).pathname === '/assets/vendor/ocr/worker.min.js' ? " 'wasm-unsafe-eval'" : '';
+      response.headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self'" + wasm + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.cloudflare.steamstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
       if (secure) response.headers.set('Strict-Transport-Security', 'max-age=31536000');
       return response;
     }
