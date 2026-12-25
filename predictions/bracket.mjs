@@ -5,8 +5,8 @@ export function samePair(a, b) {
     ((a.home === b.home && a.away === b.away) || (a.home === b.away && a.away === b.home)));
 }
 
-export function project(matches, picks, teamIds) {
-  const available = new Set(teamIds), built = new Map();
+export function project(matches, picks, teams) {
+  const available = new Map(teams.map(team => [team.id, team.group])), built = new Map();
   for (const game of matches) {
     const pick = picks.get(game.id);
     const row = { ...game };
@@ -16,14 +16,15 @@ export function project(matches, picks, teamIds) {
         const source = built.get(feed.id);
         row[side] = feed.loser ? source.loser : source.choice;
       } else {
-        row[side] = available.delete(pick?.[side]) ? pick[side] : null;
+        const id = pick?.[side];
+        row[side] = available.get(id) === game.seedGroups[side] && available.delete(id) ? id : null;
       }
     }
     row.choice = samePair(row, pick) && [row.home, row.away].includes(pick.choice) ? pick.choice : null;
     row.loser = !row.choice ? null : row.choice === row.home ? row.away : row.home;
     built.set(row.id, row);
   }
-  return { games: [...built.values()], available: [...available] };
+  return { games: [...built.values()], available: [...available.keys()] };
 }
 
 export const selections = games => games.map(({ id, home, away, choice }) => ({ id, home, away, choice }));

@@ -12,20 +12,31 @@ const sessionSeconds = 12 * 3600;
 
 // Start from the empty playoff template, never the published results. The
 // official bracket is used only for scoring and can be corrected independently.
-const matches = playoffMatches({}).map(({ id, bracket, round, number, bestOf }) => ({
-  id, bestOf, feeds: playoffFeeds.get(id),
-  label: bracket.replace(' bracket', '') + (round ? ' R' + round : '') + (number ? ' · Game ' + number : '')
-}));
+const seedGroups = {
+  ub1a: { home: 'A', away: 'B' },
+  ub1b: { home: 'B', away: 'A' },
+  lb2a: { home: 'A' },
+  lb2b: { home: 'B' }
+};
+const matches = playoffMatches({}).map(({ id, bracket, round, number, bestOf }) => {
+  const feeds = playoffFeeds.get(id);
+  return {
+    id, bestOf, seedGroups: seedGroups[id],
+    // Predictions put the upper losers second (slots 6 and 8). Official scores keep their own order.
+    feeds: id === 'lb2a' || id === 'lb2b' ? { home: null, away: feeds.home } : feeds,
+    label: bracket.replace(' bracket', '') + (round ? ' R' + round : '') + (number ? ' · Game ' + number : '')
+  };
+});
 
-function validateBracket(picks, teamIds) {
+function validateBracket(picks, teams) {
   requireValue(Array.isArray(picks) && picks.length === matches.length,
     'Predict all eight playoff series before submitting.');
   const byId = new Map(picks.map(pick => [pick?.id, pick]));
-  const { games, available } = project(matches, byId, teamIds);
+  const { games, available } = project(matches, byId, teams);
   requireValue(!available.length && games.every(game => {
     const pick = byId.get(game.id);
     return game.choice && game.home === pick.home && game.away === pick.away;
-  }), 'Use each team once in the opening slots and follow the winners and losers through the bracket.');
+  }), 'Choose each team once from the group shown in Round 1 and follow the winners and losers through the bracket.');
   return selections(games);
 }
 
@@ -51,8 +62,9 @@ export function createPredictions({ store, tournament, checkinTournament, playof
   secure, sameOrigin, limit }) {
   const { db } = store;
   const event = checkinTournament.id;
-  const teams = tournament.teams.map(({ id, name, logo }) => ({ id, name, logo }));
-  const teamIds = teams.map(team => team.id);
+  const teams = tournament.teams.map(({ id, name, logo }) => ({
+    id, name, logo, group: tournament.groups.find(group => group.members.includes(id)).id
+  }));
   const players = new Map(checkinTournament.teams.flatMap(team => team.players.map(p => [
     p.key, { name: p.name, team: team.id, reserve: p.reserve }
   ])));
@@ -111,7 +123,7 @@ export function createPredictions({ store, tournament, checkinTournament, playof
   }
   function save(request, user, data) {
     requireValue(data.event === event, 'Reload this tournament before submitting.', 409);
-    const picks = validateBracket(data.picks, teamIds);
+    const picks = validateBracket(data.picks, teams);
     // Waiting on the body or a database writer may cross the deadline. Check
     // the server clock under the write lock, and again before committing.
     db.exec('BEGIN IMMEDIATE');

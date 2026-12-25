@@ -1,4 +1,4 @@
-import { project, selections } from './bracket.mjs?v=2';
+import { project, selections } from './bracket.mjs?v=3';
 
 const $ = id => document.getElementById(id);
 const host = window.FTAP_CONFIG?.matchApiBaseUrl;
@@ -10,7 +10,13 @@ function start() {
   const label = id => teams.get(id)?.name || 'TBD';
   const now = () => state.now + (performance.now() - received);
   const open = () => state.open && now() < state.closesAt;
-  const view = () => project(state.matches, draft, teams.keys());
+  function view() {
+    // Locked entries must still show every submitted pick, even under older seeding rules.
+    if (!open() && state.entry) {
+      return { games: state.matches.map(game => ({ ...game, ...draft.get(game.id) })) };
+    }
+    return project(state.matches, draft, state.teams);
+  }
   const changed = () => JSON.stringify(selections(view().games)) !== saved;
   const date = value => new Date(value).toLocaleString('en-US', {
     timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
@@ -44,7 +50,19 @@ function start() {
   }
   function restore() {
     draft = new Map((state.entry?.picks || []).map(p => [p.id, p]));
-    saved = JSON.stringify(selections(view().games));
+    // Older entries put the lower seed second and allowed either upper side.
+    // Reorient existing pairs in the draft only, keeping the selected winner.
+    for (const game of state.matches) {
+      const pick = draft.get(game.id);
+      if (!pick || !game.seedGroups) continue;
+      const upper = draft.get(game.feeds.away?.id);
+      const reversed = upper ? [upper.home, upper.away].includes(pick.home) :
+        teams.get(pick.home).group !== game.seedGroups.home && teams.get(pick.away).group === game.seedGroups.home;
+      if (reversed) draft.set(game.id, { ...pick, home: pick.away, away: pick.home });
+    }
+    const initial = selections(view().games);
+    draft = new Map(initial.map(p => [p.id, p]));
+    saved = JSON.stringify(initial);
   }
   function load(data) {
     state = data;
@@ -85,9 +103,12 @@ function start() {
       const picker = node('select');
       picker.id = field + '-seed';
       picker.disabled = !editable;
-      picker.setAttribute('aria-label', game.label + ' · ' + side + ' seed');
-      picker.append(new Option(id ? 'Clear slot' : 'Choose team', ''));
-      for (const team of id ? [id, ...available] : available) picker.append(new Option(label(team), team));
+      const group = game.seedGroups[side];
+      picker.setAttribute('aria-label', game.label + ' · ' + side + ' seed · Group ' + group);
+      picker.append(new Option(id ? 'Clear slot' : 'Choose from Group ' + group, ''));
+      for (const team of id ? [id, ...available] : available) {
+        if (teams.get(team).group === group) picker.append(new Option(label(team), team));
+      }
       picker.value = id || '';
       if (id) {
         picker.className = 'reseed';
@@ -133,8 +154,10 @@ function start() {
     const count = games.filter(g => g.choice).length, total = games.length;
     const editable = active && !busy && !stale;
     const modified = changed();
-    $('instructions').textContent = active ?
-      'Place the six teams in the opening slots. Pick each winner to advance them. Upper bracket losers drop to the lower bracket.' :
+    const needsReview = active && entry && !modified && count < total;
+    $('instructions').textContent = needsReview ?
+      'Your saved bracket uses the previous Round 1 rules. Fill the empty slots and update your bracket to replace it.' : active ?
+      'Choose each team once from the group shown. Pick the winners to advance them. Upper Round 1 losers fill the second slots in the lower bracket.' :
       entry ? 'Your submitted bracket is locked. Results update as the organizers publish each series.' :
       signed ? 'You did not submit a bracket before the deadline.' : 'Sign in with your FTAP signature to see your submitted bracket.';
     const final = games.find(g => g.id === 'gf');
@@ -163,7 +186,7 @@ function start() {
     $('phase').textContent = active ? 'Entries open' : 'Entries closed';
     $('deadline').textContent = (active ? 'Closes ' : 'Closed ') + 'December 26, 2026 at 5:00 PM PHT';
     $('summary').textContent = active ? count + ' / ' + total + ' picked' +
-      (modified ? ' · Unsaved' : entry ? ' · Submitted' : '') : entry ?
+      (modified ? ' · Unsaved' : needsReview ? ' · Review Round 1' : entry ? ' · Submitted' : '') : entry ?
       entry.status + ' · ' + entry.correct + ' / ' + total + ' correct' : 'Entries closed';
     if (!$('feedback').textContent) notify(!state.enabled ? 'Signatures are not available. Contact the organizer.' :
       !active ? (entry?.status === 'Winner' ? 'Perfect bracket! You won.' : 'Only a perfect bracket wins.') :

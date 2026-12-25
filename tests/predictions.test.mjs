@@ -7,6 +7,7 @@ import { openStore } from '../server/store.mjs';
 import { newSession, digest } from '../server/auth.mjs';
 import { issueCheckinSignatures, loadCheckinTournament } from '../server/checkin.mjs';
 import { updatePlayoffs } from '../server/playoffs.mjs';
+import { project, selections } from '../predictions/bracket.mjs';
 import { guestKey, predictionGuests } from '../server/prediction-guests.mjs';
 
 const origin = 'https://example.test', root = fileURLToPath(new URL('../', import.meta.url));
@@ -16,8 +17,8 @@ const tournament = loadCheckinTournament(root);
 const pick = (id, home, away, choice = home) => ({ id, home, away, choice });
 const perfect = [
   pick('ub1a', 'apex', 'scourge'), pick('ub1b', 'wraith', 'kat-and-friends'),
-  pick('ub2', 'apex', 'wraith'), pick('lb2a', 'scourge', 'baddiengan'),
-  pick('lb2b', 'kat-and-friends', 'kneegrow'), pick('lb3', 'scourge', 'kat-and-friends'),
+  pick('ub2', 'apex', 'wraith'), pick('lb2a', 'kneegrow', 'scourge', 'scourge'),
+  pick('lb2b', 'baddiengan', 'kat-and-friends', 'kat-and-friends'), pick('lb3', 'scourge', 'kat-and-friends'),
   pick('lb4', 'wraith', 'scourge'), pick('gf', 'apex', 'wraith')
 ];
 const runnerUp = [...perfect.slice(0, -1), { ...perfect.at(-1), choice: 'wraith' }];
@@ -52,8 +53,10 @@ function fixture(t) {
   });
   async function publish(index, score) {
     const { id, home, away } = perfect[index];
+    // Official lower games still list the upper loser first.
+    const sides = id === 'lb2a' || id === 'lb2b' ? { home: away, away: home } : { home, away };
     const { revision, saved } = store.playoffs();
-    const next = updatePlayoffs(saved, id, { home, away, score }, tournament.teams);
+    const next = updatePlayoffs(saved, id, { ...sides, score }, tournament.teams);
     store.savePlayoffs(id, next, revision, clock.now);
   }
   return { store, issued, call, login, admin, save, get, clock, publish };
@@ -151,12 +154,50 @@ test('the same signature reopens one entry across devices and rejects stale over
   assert.equal(report.entries[0].correct, 0);
 });
 
+test('Round 1 limits the six seeds by group and feeds the upper losers into slots 6 and 8', async t => {
+  const { get } = fixture(t);
+  const { matches, teams } = await get(base);
+  const byId = new Map(perfect.map(p => [p.id, p]));
+  const view = () => project(matches, byId, teams).games;
+  assert.deepEqual(selections(view()), perfect);
+  const groups = new Map(teams.map(team => [team.id, team.group]));
+  const opening = view().filter(game => ['ub1a', 'ub1b', 'lb2a', 'lb2b'].includes(game.id));
+  assert.deepEqual(opening.flatMap(game => ['home', 'away'].map(side =>
+    game.feeds[side] || groups.get(game[side]))),
+  ['A', 'B', 'B', 'A', 'A', { id: 'ub1a', loser: true }, 'B', { id: 'ub1b', loser: true }]);
+
+  byId.set('ub1a', { ...perfect[0], choice: 'scourge' });
+  const changed = new Map(view().map(game => [game.id, game]));
+  assert.equal(changed.get('lb2a').home, 'kneegrow');
+  assert.equal(changed.get('lb2a').away, 'apex');
+  assert.equal(changed.get('ub2').home, 'scourge');
+  assert.equal(changed.get('lb2b').choice, 'kat-and-friends');
+  for (const id of ['ub2', 'lb2a', 'lb3', 'lb4', 'gf']) assert.equal(changed.get(id).choice, null);
+  byId.set('ub1b', { ...perfect[1], choice: null });
+  assert.equal(view().find(game => game.id === 'lb2b').away, null);
+});
+
+test('rejects wrong groups even with six unique teams and consistent winners and losers', async t => {
+  const { login, save, get } = fixture(t);
+  const user = await login();
+  for (const [a, b] of [['apex', 'scourge'], ['wraith', 'kat-and-friends'], ['kneegrow', 'baddiengan']]) {
+    const swap = id => id === a ? b : id === b ? a : id;
+    const swapped = perfect.map(p => pick(p.id, swap(p.home), swap(p.away), swap(p.choice)));
+    assert.equal((await save(user, swapped)).status, 400);
+  }
+  for (const index of [3, 4]) {
+    const reversed = perfect.map((p, i) => i === index ? { ...p, home: p.away, away: p.home } : p);
+    assert.equal((await save(user, reversed)).status, 400);
+  }
+  assert.equal((await get(base, user)).entry, null);
+});
+
 test('requires all eight valid picks and six unique seeds, with proper winner and loser paths', async t => {
   const { login, save, get, call } = fixture(t);
   const user = await login();
   const invalid = [[], perfect.slice(1), [...perfect, perfect[0]], [...perfect.slice(1), perfect[1]], Array(8).fill(null)];
   for (const [i, bad] of [[0, { id: 'r1-m3' }], [0, { away: 'wraith' }], [0, { choice: 'other' }],
-    [2, { home: 'scourge', choice: 'scourge' }], [3, { home: 'apex', choice: 'apex' }], [7, { choice: null }]]) {
+    [2, { home: 'scourge', choice: 'scourge' }], [3, { away: 'apex', choice: 'apex' }], [7, { choice: null }]]) {
     invalid.push(perfect.map((p, n) => i === n ? { ...p, ...bad } : p));
   }
   for (const picks of invalid) assert.equal((await save(user, picks)).status, 400);
@@ -191,7 +232,7 @@ test('every perfect entry wins only after the deadline and all official results,
   const { issued, login, save, clock, get, admin, publish } = fixture(t);
   const a = await login(), b = await login(issued[1]), c = await login(issued[2]);
   await save(a);
-  await save(b, [{ ...perfect[0], home: 'scourge', away: 'apex' }, ...perfect.slice(1)]);
+  await save(b);
   await save(c, runnerUp);
   for (const [i, wins] of [1, 1, 2, 1, 1, 1, 2].entries()) await publish(i, [wins, 0]);
   assert.deepEqual((await get(base, a)).entry.picks, perfect);
@@ -212,12 +253,13 @@ test('every perfect entry wins only after the deadline and all official results,
 test('correct winner with a different opponent cannot earn a perfect score', async t => {
   const { login, save, clock, get, publish } = fixture(t);
   const user = await login();
-  const swap = id => id === 'baddiengan' ? 'kneegrow' : id === 'kneegrow' ? 'baddiengan' : id;
-  const different = perfect.map(p => ({ ...p, away: swap(p.away) }));
+  const swap = id => id === 'kat-and-friends' ? 'kneegrow' : id === 'kneegrow' ? 'kat-and-friends' : id;
+  const different = perfect.map(p => pick(p.id, swap(p.home), swap(p.away), swap(p.choice)));
   assert.equal((await save(user, different)).status, 200);
   clock.now = deadline;
   for (const [i, wins] of [1, 1, 2, 1, 1, 1, 2, 3].entries()) await publish(i, [wins, 0]);
   const { entry } = await get(base, user);
-  assert.equal(entry.correct, 6);
+  assert.equal(entry.correct, 4);
+  assert.equal(entry.marks.ub1b, 'Missed');
   assert.equal(entry.status, 'Missed');
 });
