@@ -75,7 +75,7 @@ test('valid signatures work for pending substitutes and confirmed starters witho
   assert.equal((await call('/api/checkin/confirm', {}, {})).status, 410);
   const report = await get(desk, admin);
   assert.equal(report.entries.length, 2);
-  assert.equal(report.rosterSize, 35);
+  assert.equal(report.rosterSize, 36);
   assert.ok(report.entries.every(e => e.status === 'Submitted'));
   assert.doesNotMatch(JSON.stringify(report), /FTAP-[A-F0-9]{4}-|code_hash|csrf|signature/i);
   const stored = JSON.stringify(store.db.prepare('SELECT * FROM bracket_entries').all());
@@ -99,8 +99,8 @@ test('guest passes are scoped to one guest and one event, separate from check-in
   assert.equal(guestKey(code, invites), null);
   assert.equal((await call(base + '/login', {}, { signature: code })).status, 401);
   const report = await get(desk, admin);
-  assert.equal(report.participantCount, 36);
-  assert.equal(report.rosterSize, 35);
+  assert.equal(report.participantCount, 37);
+  assert.equal(report.rosterSize, 36);
   const roster = await get('/api/checkin');
   assert.equal(roster.teams.flatMap(team => team.players).some(p => p.name === 'Zip'), false);
   assert.doesNotMatch(JSON.stringify(await get(base)), /guest:zip|Zip|publicKey/);

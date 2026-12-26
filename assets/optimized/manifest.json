@@ -351,6 +351,19 @@
     "bytes": 48940
   },
   {
+    "source": "assets/teams/kat-and-friends/kid.png",
+    "sourceBytes": 2163821,
+    "sourceSHA256": "309a4f9cafa7377d0fde33454d3b54a792f3bb2fc35e855023717e2d98403ea5",
+    "sourceWidth": 1254,
+    "sourceHeight": 1254,
+    "hasAlpha": false,
+    "lossless": false,
+    "path": "assets/optimized/teams/kat-and-friends/kid.webp",
+    "width": 640,
+    "height": 640,
+    "bytes": 47390
+  },
+  {
     "source": "assets/teams/kat-and-friends/makoy.png",
     "sourceBytes": 2366650,
     "sourceSHA256": "6429f33e5e630f140c1470e8cee1aeb3a6a2378aaf71ef2d605034bd84b22ce6",

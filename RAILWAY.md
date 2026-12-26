@@ -93,7 +93,7 @@ https://your-ftap-service.up.railway.app/api/health
 https://your-ftap-service.up.railway.app/checkin/
 ```
 
-The health endpoint should show `"ok": true`. `"adminConfigured": false` is fine for attendance check-in. The masterlist should show all 35 players grouped into six teams, with confirmation buttons and shared attendance connected. For an existing installation, any previous confirmations remain visible.
+The health endpoint should show `"ok": true`. `"adminConfigured": false` is fine for attendance check-in. The masterlist should show all 36 players grouped into six teams, with confirmation buttons and shared attendance connected. For an existing installation, any previous confirmations remain visible.
 
 If deployment fails, inspect Railway's logs. An HTTPS-origin error means `PUBLIC_ORIGIN` is missing or wrong. A database permission error usually means the volume path or `RAILWAY_RUN_UID` needs correction.
 

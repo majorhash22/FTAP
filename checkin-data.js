@@ -114,6 +114,15 @@ window.FTAP_CHECKIN = {
           "reserve": false,
           "captain": false,
           "role": "Mid Lane"
+        },
+        {
+          "key": "kat-and-friends:kid",
+          "name": "kid",
+          "team": "kat-and-friends",
+          "photo": "assets/optimized/teams/kat-and-friends/kid.webp",
+          "reserve": true,
+          "captain": false,
+          "role": "Soft Support"
         }
       ]
     },

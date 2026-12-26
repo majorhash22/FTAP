@@ -302,7 +302,7 @@ test('public groups link to the correct rosters and legacy match URLs lead to gr
   assert.match(legacy, /http-equiv="refresh" content="0; url=\.\.\/tournament\/#groups"/);
   assert.doesNotMatch(legacy, /<details|matches\.js/);
   assert.equal(new Set(app.tournament.fixtures.map(f => f.id)).size, 15);
-  assert.equal(app.tournament.teams.flatMap(team => team.players).length, 35);
+  assert.equal(app.tournament.teams.flatMap(team => team.players).length, 36);
 });
 test('group stage exposes only the six ordered pairings and validates admin winner changes', async t => {
   const { call, login } = fixture(t);
