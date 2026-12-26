@@ -81,15 +81,22 @@ function start() {
     render();
     $(focus)?.focus({ preventScroll: true });
   }
+  const upperRoundOne = game => game.id === 'ub1a' || game.id === 'ub1b';
+  function upperSeed(game, side) {
+    return 'Top ' + (side === 'home' ? 1 : 2) + ' of Group ' + game.seedGroups[side];
+  }
   function slot(game, side, available, editable) {
     const wrap = node('div', '', 'slot');
     const id = game[side], field = game.id + '-' + side, feed = game.feeds[side];
+    const seed = upperRoundOne(game) ? upperSeed(game, side) : '';
     if (id) {
       const button = node('button', '', 'team');
       button.id = field;
       button.disabled = !editable || !game.home || !game.away;
       button.setAttribute('aria-pressed', String(game.choice === id));
-      button.append(logo(id), node('span', label(id)));
+      const name = node('span', label(id));
+      if (seed && teams.get(id).group === game.seedGroups[side]) name.prepend(node('small', seed));
+      button.append(logo(id), name);
       if (game.choice === id) button.append(node('b', '✓', 'tick'));
       button.addEventListener('click', () => edit(game.id, {
         id: game.id, home: game.home, away: game.away, choice: id
@@ -104,15 +111,16 @@ function start() {
       picker.id = field + '-seed';
       picker.disabled = !editable;
       const group = game.seedGroups[side];
-      picker.setAttribute('aria-label', game.label + ' · ' + side + ' seed · Group ' + group);
-      picker.append(new Option(id ? 'Clear slot' : 'Choose from Group ' + group, ''));
+      picker.setAttribute('aria-label', game.label + ' · ' + (seed || side + ' seed · Group ' + group));
+      const prompt = seed || 'Choose from Group ' + group;
+      picker.append(new Option(id ? 'Clear ' + (seed || 'slot') : prompt, ''));
       for (const team of id ? [id, ...available] : available) {
         if (teams.get(team).group === group) picker.append(new Option(label(team), team));
       }
       picker.value = id || '';
       if (id) {
         picker.className = 'reseed';
-        picker.title = 'Change team';
+        picker.title = seed ? 'Change ' + seed : 'Change team';
       }
       picker.addEventListener('change', () => edit(game.id, {
         id: game.id, home: game.home, away: game.away, [side]: picker.value || null, choice: null
@@ -157,7 +165,8 @@ function start() {
     const needsReview = active && entry && !modified && count < total;
     $('instructions').textContent = needsReview ?
       'Your saved bracket uses the previous Round 1 rules. Fill the empty slots and update your bracket to replace it.' : active ?
-      'Choose each team once from the group shown. Pick the winners to advance them. Upper Round 1 losers fill the second slots in the lower bracket.' :
+      games.filter(upperRoundOne).map((game, index) =>
+        'Round 1 Game ' + (index + 1) + ' — ' + upperSeed(game, 'home') + ' vs ' + upperSeed(game, 'away')).join('\n') :
       entry ? 'Your submitted bracket is locked. Results update as the organizers publish each series.' :
       signed ? 'You did not submit a bracket before the deadline.' : 'Sign in with your FTAP signature to see your submitted bracket.';
     const final = games.find(g => g.id === 'gf');
