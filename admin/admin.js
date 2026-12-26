@@ -1,3 +1,5 @@
+import { playoffFormat } from './playoff-scores.mjs';
+
 (() => {
   'use strict';
   const $ = selector => document.querySelector(selector);
@@ -223,10 +225,11 @@
     form.dataset.series = match.id;
     form.setAttribute('aria-label', match.bracket + ' ' + round);
     const heading = element('div', 'stage-meta');
+    const title = element('strong');
     const result = element('span', match.winner ? 'stage-won' : '',
-      match.winner ? names.get(match.winner) + ' won' : 'Pending');
+      match.winner ? names.get(match.winner) + ' won' : match.score ? 'Game 2 required' : 'Pending');
     result.setAttribute('role', 'status');
-    heading.append(element('strong', '', round + ' · BO' + match.bestOf), result);
+    heading.append(title, result);
     const feedback = element('p', 'stage-error');
     feedback.setAttribute('role', 'alert');
     const teams = element('div', 'playoff-teams');
@@ -242,9 +245,10 @@
       teams.append(label);
       return select;
     });
-    const scoreLabel = element('label', '', 'Winner and final score');
+    const scoreLabel = element('label');
+    const caption = element('span');
     const score = element('select');
-    scoreLabel.append(score);
+    scoreLabel.append(caption, score);
     const actions = element('div', 'stage-actions');
     const reset = element('button', 'stage-reset');
     reset.type = 'button';
@@ -252,16 +256,25 @@
     save.type = 'submit';
     actions.append(reset, save);
     const publishedScore = match.score?.join('-') || '';
+    const choices = new Map();
     function scoreOptions() {
+      const { twiceToBeat, outcomes } = playoffFormat({ ...match, home: home.value, away: away.value });
+      const challenger = home.value === twiceToBeat ? away.value : home.value;
+      title.textContent = twiceToBeat ? 'Round ' + match.round + ' · Twice to beat' : round + ' · BO' + match.bestOf;
+      caption.textContent = twiceToBeat
+        ? names.get(twiceToBeat) + ' need one win. ' + names.get(challenger) + ' need two.'
+        : 'Winner and final score';
+      choices.clear();
       score.replaceChildren(option('', 'Pending'));
-      score.disabled = !home.value || !away.value || home.value === away.value;
-      if (score.disabled) return;
-      const wins = (match.bestOf + 1) / 2;
-      for (const team of [home, away]) {
-        for (let losses = 0; losses < wins; losses++) {
-          const value = team === home ? [wins, losses] : [losses, wins];
-          score.append(option(value.join('-'), names.get(team.value) + ' wins ' + wins + '–' + losses));
-        }
+      score.disabled = !outcomes.length;
+      for (const outcome of outcomes) {
+        const { score: games, winner } = outcome;
+        const value = games.join('-');
+        const tally = (winner === home.value ? games : [...games].reverse()).join('–');
+        const text = winner ? names.get(winner) + (twiceToBeat ? ' advance ' : ' wins ') + tally
+          : names.get(challenger) + ' 1–0 · Game 2 required';
+        choices.set(value, outcome);
+        score.append(option(value, text));
       }
       if (home.value === match.home && away.value === match.away) score.value = publishedScore;
     }
@@ -272,18 +285,17 @@
       const duplicate = home.value && home.value === away.value;
       feedback.textContent = duplicate ? 'Choose two different teams.' : '';
       save.disabled = !dirty() || !!duplicate;
-      reset.disabled = !dirty() && !match.winner;
+      reset.disabled = !dirty() && !match.score;
       reset.textContent = dirty() ? 'Reset pick' : 'Reset result';
     }
     async function publish(value) {
       const board = $('#playoffs-board');
       if (board.inert) return;
       const current = state.tournament.playoffs;
-      const data = { revision: current.revision, home: home.value || null, away: away.value || null,
-        score: value ? value.split('-').map(Number) : null };
-      const winner = data.score && (data.score[0] > data.score[1] ? data.home : data.away);
-      if (match.winner && (winner !== match.winner || data.home !== match.home || data.away !== match.away) &&
-          !confirm((winner ? 'Change' : 'Reset') + ' this result? Later results will be cleared wherever the teams change.')) return;
+      const { score = null, winner = null } = choices.get(value) || {};
+      const data = { revision: current.revision, home: home.value || null, away: away.value || null, score };
+      if (match.score && (!score || (match.winner && winner !== match.winner) || data.home !== match.home || data.away !== match.away) &&
+          !confirm((score ? 'Change' : 'Reset') + ' this result? Later results will be cleared wherever the teams change.')) return;
       board.inert = true;
       feedback.textContent = '';
       try {
@@ -295,7 +307,7 @@
           if (JSON.stringify(previous) === JSON.stringify(updated)) continue;
           const replacement = playoffMatch(updated);
           board.querySelector('[data-series="' + updated.id + '"]').replaceWith(replacement);
-          if (updated.id === match.id && !updated.winner) replacement.querySelector('[role=status]').textContent = 'Published · Pending';
+          if (updated.id === match.id && !updated.score) replacement.querySelector('[role=status]').textContent = 'Published · Pending';
         }
       } catch (error) {
         feedback.textContent = error.message;

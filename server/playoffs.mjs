@@ -1,4 +1,5 @@
 import { requireValue } from './domain.mjs';
+import { playoffFormat } from '../admin/playoff-scores.mjs';
 
 // List each match after its sources so corrections propagate in a single pass.
 const loser = id => ({ id, loser: true });
@@ -28,15 +29,6 @@ function participant(source, results) {
   return match.winner === match.home ? match.away : match.home;
 }
 
-function validateScore(score, home, away, bestOf) {
-  if (score === null) return;
-  requireValue(home && away, 'Assign both teams before choosing a winner.');
-  const wins = (bestOf + 1) / 2;
-  requireValue(Array.isArray(score) && score.length === 2 &&
-    score.every(value => Number.isInteger(value) && value >= 0) &&
-    Math.max(...score) === wins && Math.min(...score) < wins, 'Choose a valid final score for BO' + bestOf + '.');
-}
-
 export function playoffMatches(saved, change = null) {
   const results = new Map();
   const entrants = new Set();
@@ -52,7 +44,16 @@ export function playoffMatches(saved, change = null) {
     if (edit) requireValue(edit.home === home && edit.away === away, 'Change the result that supplied this team first.');
     const unchanged = home === old.home && away === old.away;
     const score = edit ? edit.score : unchanged ? old.score : null;
-    validateScore(score, home, away, game.bestOf);
+    const { twiceToBeat, outcomes } = playoffFormat({ ...game, home, away });
+    let winner = null;
+    if (score !== null) {
+      requireValue(home && away, 'Assign both teams before choosing a winner.');
+      const result = Array.isArray(score) && score.length === 2 &&
+        outcomes.find(item => item.score[0] === score[0] && item.score[1] === score[1]);
+      requireValue(result, twiceToBeat ? 'Choose a valid twice-to-beat result.' :
+        'Choose a valid final score for BO' + game.bestOf + '.');
+      winner = result.winner;
+    }
     for (const [index, id] of [home, away].entries()) {
       if (!id) continue;
       // A team can drop from upper to lower round 1, but cannot be seeded twice.
@@ -60,8 +61,7 @@ export function playoffMatches(saved, change = null) {
       requireValue(!entrants.has(key), 'A team cannot occupy two slots in the same round. Check the other pairings.');
       entrants.add(key);
     }
-    const winner = score ? (score[0] > score[1] ? home : away) : null;
-    results.set(game.id, { ...game, home, away, auto, score, winner });
+    results.set(game.id, { ...game, home, away, auto, score, winner, twiceToBeat });
   }
   return [...results.values()];
 }

@@ -388,6 +388,69 @@ test('playoffs start with sixteen TBD slots and only accept authorized final sco
   assert.equal((await call('/api/admin/playoffs/ub2', 'PUT', { ...data, home: 'scourge', revision: 1, score: null })).response.status, 400);
   assert.deepEqual((await call('/api/groups')).body.groups, initial.groups);
 });
+test('Lower R1 gives Kat and Friends two chances against Kneegrow and advances only a series winner', async t => {
+  const { call, login } = fixture(t);
+  await login();
+  const kat = 'kat-and-friends', opponent = 'kneegrow';
+  let revision = 0;
+  async function edit(id, home, away, score, expected = 200) {
+    const { response, body } = await call('/api/admin/playoffs/' + id, 'PUT', { revision, home, away, score });
+    assert.equal(response.status, expected, body.error);
+    if (expected === 200) {
+      assert.equal(body.revision, ++revision);
+      return Object.fromEntries(body.matches.map(m => [m.id, m]));
+    }
+  }
+  const publicMatch = async () => (await call('/api/groups')).body.playoffs.find(m => m.id === 'lb2a');
+  await edit('ub1a', 'apex', kat, [1, 0]);
+  const seeded = await edit('lb2a', kat, opponent, null);
+  assert.equal(seeded.lb2a.twiceToBeat, kat);
+  assert.equal((await publicMatch()).twiceToBeat, kat);
+  for (const score of [[2, 0], [1, 2], [0, 3], [0, 0], [1, '1'], [1, 1, 0]]) {
+    await edit('lb2a', kat, opponent, score, 400);
+  }
+  const first = await edit('lb2a', kat, opponent, [0, 1]);
+  assert.equal(first.lb2a.winner, null);
+  assert.equal(first.lb3.home, null);
+  assert.deepEqual(await publicMatch(), { id: 'lb2a', home: kat, away: opponent,
+    score: [0, 1], winner: null, twiceToBeat: kat });
+  const split = await edit('lb2a', kat, opponent, [1, 1]);
+  assert.equal(split.lb2a.winner, kat);
+  assert.equal(split.lb3.home, kat);
+  assert.equal((await publicMatch()).winner, kat);
+  await edit('lb3', kat, 'wraith', [1, 0]);
+  const corrected = await edit('lb2a', kat, opponent, [0, 2]);
+  assert.equal(corrected.lb3.home, opponent);
+  assert.equal(corrected.lb3.score, null);
+  assert.equal((await publicMatch()).winner, opponent);
+  const reset = await edit('lb2a', kat, opponent, null);
+  assert.equal(reset.lb3.home, null);
+  assert.equal(reset.lb2a.twiceToBeat, kat);
+  assert.equal((await edit('lb2a', kat, opponent, [1, 0])).lb3.home, kat);
+  const changed = await edit('ub1a', 'apex', kat, [0, 1]);
+  assert.equal(changed.lb2a.score, null);
+  assert.equal((await publicMatch()).twiceToBeat, undefined);
+  assert.equal((await edit('lb2a', 'apex', opponent, [0, 1])).lb3.home, opponent);
+});
+test('the twice-to-beat rule follows the pair in either order only in Lower R1', async t => {
+  const { call, login } = fixture(t);
+  await login();
+  const data = { home: 'kneegrow', away: 'kat-and-friends', revision: 0 };
+  const edit = async (id, score) => {
+    const { response, body } = await call('/api/admin/playoffs/' + id, 'PUT', { ...data, score });
+    assert.equal(response.status, 200, body.error);
+    data.revision = body.revision;
+    return body.matches.find(m => m.id === id);
+  };
+  assert.equal((await edit('lb2b', [1, 0])).winner, null);
+  assert.equal((await edit('lb2b', [2, 0])).winner, data.home);
+  assert.equal((await edit('lb2b', [1, 1])).winner, data.away);
+  assert.equal((await edit('lb2b', [0, 1])).winner, data.away);
+  await edit('lb2b', null);
+  const normal = await edit('lb3', [1, 0]);
+  assert.equal(normal.twiceToBeat, undefined);
+  assert.equal(normal.winner, data.home);
+});
 test('playoff winners advance, losers drop, and a reset clears only dependent results', async t => {
   const { call, login } = fixture(t);
   await login();

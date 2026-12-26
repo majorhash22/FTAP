@@ -39,7 +39,9 @@ The tournament page’s **Groups** section shows match winners and team records 
 
 ## Playoffs
 
-Open **Playoffs** below **MVP Card Creation**. All 16 match slots start as TBD. Select teams and click **Publish** to post a matchup, or also select the winner and final score to post the result. Upper round 1 and lower rounds 1–2 are BO1. Upper round 2 and lower round 3 are BO3. Grand Finals is BO5.
+Open **Playoffs** below **MVP Card Creation**. All 16 match slots start as TBD. Select teams and click **Publish** to post a matchup, or also select the winner and final score to post the result. Upper round 1 and lower rounds 1–2 normally use BO1. Upper round 2 and lower round 3 are BO3. Grand Finals is BO5.
+
+In **Lower round 1**, Kat and Friends have a **twice-to-beat** advantage against Kneegrow. Record only games played. If Kat and Friends win Game 1, they advance 1–0. If Kneegrow win Game 1, publish **Kneegrow 1–0 · Game 2 required** to keep the series open. After Game 2, select Kat and Friends to advance at 1–1 or Kneegrow to advance at 2–0. The public bracket marks the advantage and highlights the winner even at 1–1.
 
 Assign four teams to upper round 1 and the other two to **Team 2** in each lower round 1 game. Group standings never seed the bracket automatically. Each upper round 1 loser fills **Team 1** in the corresponding lower round 1 game. The upper round 2 loser drops to lower round 3. Winners advance automatically. The Champion slot follows the Grand Finals winner and returns to TBD if the result is reset.
 

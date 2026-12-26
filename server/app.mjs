@@ -81,7 +81,8 @@ export function createApplication(config) {
     if (request.method === 'GET' && route === '/api/health') return json({ ok: true, adminConfigured: Boolean(config.passwordHash) });
     if (route === '/api/predictions' || route.startsWith('/api/predictions/')) return predictions.publicApi(request, url, clientIp);
     if (request.method === 'GET' && route === '/api/groups') {
-      const matches = playoffs().matches.map(({ id, home, away, score, winner }) => ({ id, home, away, score, winner }));
+      const matches = playoffs().matches.map(({ id, home, away, score, winner, twiceToBeat }) =>
+        ({ id, home, away, score, winner, twiceToBeat }));
       return json({ groups: groupStage(), playoffs: matches }, 200, { 'Access-Control-Allow-Origin': '*' });
     }
     if (request.method === 'GET' && route === '/api/results') return json({ results: store.results() }, 200, { 'Access-Control-Allow-Origin': '*' });

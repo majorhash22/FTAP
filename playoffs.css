@@ -28,7 +28,9 @@
   position:absolute;bottom:calc(100% + 10px);width:100%;
   font:600 clamp(11px,.93vw,14px)/1.3 var(--sans);text-transform:uppercase;letter-spacing:.09em
 }
-.playoff-round h3 b{float:right;color:var(--accent-bright);letter-spacing:.07em}
+.playoff-round h3 b,.playoff-format{float:right;color:var(--accent-bright);letter-spacing:.07em}
+.playoff-format{position:absolute;right:0;bottom:calc(100% + 10px);font:800 clamp(11px,.93vw,14px)/1.3 var(--sans)}
+.playoff-advantage{display:block;margin-top:2px;color:var(--champion-gold);font-size:10px;letter-spacing:.04em;text-transform:uppercase}
 .upper-two h3,.lower-three h3{display:flex;align-items:flex-end;justify-content:space-between;gap:6px}
 .upper-two h3 span,.lower-three h3 span{text-wrap:balance}
 .upper-one{grid-area:1/1}
@@ -94,11 +96,12 @@
   .champion{grid-area:champion}
   .upper-one [data-series]::after,.upper-two::before{width:var(--half-lane)}
   :is(.upper-two,.lower-two,.lower-three) [data-series]::after,.grand-finals .playoff-side::before{display:none}
-  .playoff-round h3{font-size:clamp(11px,1.9vw,13px)}
+  .playoff-round h3,.playoff-format{font-size:clamp(11px,1.9vw,13px)}
 }
 @media(max-width:480px){
   .playoff-bracket{margin-inline:-12px;padding-inline:10px}
-  .playoff-round h3{font-size:10px;letter-spacing:.04em}
+  .playoff-round h3,.playoff-format{font-size:10px;letter-spacing:.04em}
+  .playoff-advantage{font-size:9px;letter-spacing:0}
   .playoff-side{font-size:12px}
   .playoff-name{padding-inline:6px}
   .playoff-score{min-width:24px}

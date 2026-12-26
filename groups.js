@@ -68,12 +68,20 @@
       const slots = [match?.home, match?.away].map((id, index) => {
         const won = id && id === match.winner;
         const row = label('playoff-side' + (won ? ' playoff-winner' : ''), '');
-        row.append(label('playoff-name', teamNames.get(id) || 'TBD'),
-          label('playoff-score', match?.score?.[index] ?? '–'));
+        const name = label('playoff-name', teamNames.get(id) || 'TBD');
+        if (id && match.twiceToBeat === id) {
+          name.append(label('playoff-advantage', 'Twice to beat'));
+        } else if (match?.twiceToBeat && match.score && !match.winner) {
+          name.append(label('playoff-advantage', 'Game 2 required'));
+        }
+        row.append(name, label('playoff-score', match?.score?.[index] ?? '–'));
         if (won) row.append(label('visually-hidden', 'Winner'));
         return row;
       });
       node.replaceChildren(...slots);
+      if (node.closest('.lower-one') && !match?.twiceToBeat) {
+        node.append(label('playoff-format', 'BO1'));
+      }
     }
     const champion = teamNames.get(results.get('gf')?.winner);
     const slot = document.querySelector('#playoff-champion');
