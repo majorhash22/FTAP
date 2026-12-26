@@ -12,10 +12,11 @@ main{flex:1}
 .section-label{color:var(--gold);font-size:11px}
 h1{font-size:clamp(26px,4.55vw,68px);margin:10px 0;color:#fff7e8}
 .banner p:last-child{color:#dddcd6;max-width:50ch;font-size:15px}
-.intro{justify-content:space-between;gap:14px;min-height:68px;font-size:14px;padding:12px 0}
+.intro{justify-content:space-between;gap:14px;min-height:48px;font-size:14px;padding:6px 0}
 .intro button{flex-shrink:0}
-#instructions{white-space:pre-line}
-#board{outline:none}
+#instructions:empty{display:none}
+#reset{margin-left:auto}
+#board{outline:none;margin-bottom:32px}
 .match{position:relative;background:linear-gradient(130deg,#20272c,#181e22);border:1px solid #3e464b;box-shadow:0 8px 24px #0002;min-width:0;padding:0 11px}
 .match h3,.match-foot{justify-content:space-between;gap:5px;min-height:35px;font-size:12px}
 .match h3{letter-spacing:.035em;font-weight:600;color:#ddd6c9}
@@ -68,14 +69,21 @@ button:disabled,select:disabled{cursor:default}
 .champion{grid-area:1/3/3;text-align:center;display:grid;justify-items:center;gap:10px;padding:22px 0;background:radial-gradient(ellipse,#c28d361a 0%,transparent 72%)}
 .champion img{width:114px;height:114px;object-fit:contain;filter:drop-shadow(0 8px 10px #0009)}
 .champion strong{color:#f1d5ac;font:normal 20px var(--serif)}
-#privacy{margin:36px 0 30px;font-size:13px;max-width:85ch}
 footer{position:sticky;bottom:0;background:#171d20f7;backdrop-filter:blur(14px);border-top:1px solid #50514e;box-shadow:0 -12px 32px #0002;z-index:2}
 .actions{min-height:88px;gap:16px;padding-block:14px max(14px,env(safe-area-inset-bottom))}
 .actions>div{flex:1}
 .actions strong{font-size:16px;color:var(--gold);font-variant-numeric:tabular-nums}
 .actions p{font-size:14px}
 #feedback.error{color:#ffab9c}
-#save:disabled{opacity:.55;transform:none}
+#save-image{gap:9px;white-space:nowrap}
+#save-image svg{flex:none}
+#save:disabled,#save-image:disabled{opacity:.55;transform:none;cursor:default}
+#save-image:enabled{color:var(--gold);border-color:#a68658}
+#save-image:enabled:hover{background:#352a1d}
+@media(max-width:960px){
+ .actions{gap:10px;flex-wrap:wrap}
+ .actions .button{padding-inline:14px;letter-spacing:.09em}
+}
 @media(min-width:1100px){
   .bracket{grid-template-rows:repeat(4,174px)}
   .bracket .match{height:174px}
@@ -119,4 +127,8 @@ footer{position:sticky;bottom:0;background:#171d20f7;backdrop-filter:blur(14px);
  .actions strong{font-size:14px}
  .actions{padding-top:10px}
  .match{scroll-margin-bottom:155px}
+}
+@media(max-width:420px){
+ .actions .button{padding-inline:6px;letter-spacing:.04em;font-size:10px}
+ #save-image{gap:6px}
 }

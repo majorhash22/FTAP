@@ -237,7 +237,7 @@ export function createApplication(config) {
   function allowed(relative) {
     return !relative.split(/[\\/]/).some(part => part.startsWith('.')) &&
       (rootFiles.has(relative) || /^aegis[\\/]index\.html$/.test(relative) ||
-        /^predictions[\\/](index\.html|picks\.js|picks\.css|bracket\.mjs)$/.test(relative) ||
+        /^predictions[\\/](index\.html|picks\.js|picks\.css|bracket\.mjs|bracket-image\.mjs)$/.test(relative) ||
         /^tournament[\\/](index\.html|tournament\.js)$/.test(relative) || /^(assets|admin|matches|checkin)[\\/]/.test(relative));
   }
   async function staticFile(request) {

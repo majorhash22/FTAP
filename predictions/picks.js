@@ -38,6 +38,66 @@ function start() {
     $('feedback').textContent = message;
     $('feedback').classList.toggle('error', error);
   }
+  // Prepare the PNG independently of submission. A tap can start the download
+  // immediately, even on browsers that require a direct user gesture.
+  let imageJob = null;
+  function clearImage() {
+    if (imageJob?.url) URL.revokeObjectURL(imageJob.url);
+    imageJob = null;
+  }
+  function updateImage(games) {
+    const button = $('save-image');
+    const player = state.account?.name || '';
+    const complete = games.every(game => game.choice);
+    const key = complete ? JSON.stringify([player, selections(games)]) : null;
+    button.hidden = $('board').hidden || stale;
+    if (imageJob?.key !== key || button.hidden) clearImage();
+    if (!complete || button.hidden) {
+      button.disabled = true;
+      button.title = 'Pick all eight winners to save a PNG.';
+      $('image-label').textContent = 'Save image';
+      return;
+    }
+    if (imageJob) {
+      button.disabled = busy || !imageJob.url;
+      return;
+    }
+    const job = { key };
+    imageJob = job;
+    button.disabled = true;
+    button.title = 'Download this bracket as a PNG without submitting it.';
+    $('image-label').textContent = 'Preparing…';
+    const logos = teams;
+    import('./bracket-image.mjs?v=1').then(async ({ bracketPng, imageFilename }) => {
+      if (imageJob !== job) return;
+      const png = await bracketPng(games, logos, player);
+      if (imageJob !== job) return;
+      job.filename = imageFilename(player);
+      job.url = URL.createObjectURL(png);
+      $('image-label').textContent = 'Save image';
+      button.disabled = busy || stale;
+    }).catch(() => {
+      if (imageJob !== job) return;
+      clearImage();
+      button.disabled = busy || stale;
+      $('image-label').textContent = 'Retry image';
+      notify('Image unavailable. You can still submit your bracket.', true);
+    });
+  }
+  $('save-image').onclick = () => {
+    if (!imageJob?.url) { notify(''); updateImage(view().games); return; }
+    const link = document.createElement('a');
+    link.href = imageJob.url;
+    link.download = imageJob.filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    if (open() && changed()) {
+      const action = state.entry ? 'Update bracket' : 'Submit bracket';
+      notify(state.account ? 'Select “' + action + '” to enter these picks.' : 'Sign in and submit your bracket to enter the contest.');
+    }
+  };
+  window.addEventListener('pagehide', clearImage);
   async function request(path = '', data) {
     const res = await fetch('/api/predictions' + path, {
       method: data ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
@@ -164,9 +224,7 @@ function start() {
     const modified = changed();
     const needsReview = active && entry && !modified && count < total;
     $('instructions').textContent = needsReview ?
-      'Your saved bracket uses the previous Round 1 rules. Fill the empty slots and update your bracket to replace it.' : active ?
-      games.filter(upperRoundOne).map((game, index) =>
-        'Round 1 Game ' + (index + 1) + ' — ' + upperSeed(game, 'home') + ' vs ' + upperSeed(game, 'away')).join('\n') :
+      'Your saved bracket uses the previous Round 1 rules. Fill the empty slots and update your bracket to replace it.' : active ? '' :
       entry ? 'Your submitted bracket is locked. Results update as the organizers publish each series.' :
       signed ? 'You did not submit a bracket before the deadline.' : 'Sign in with your FTAP signature to see your submitted bracket.';
     const final = games.find(g => g.id === 'gf');
@@ -181,6 +239,7 @@ function start() {
     }
     $('board').hidden = !active && !entry;
     $('board').replaceChildren(...games.map(g => card(g, available, editable)), champ);
+    updateImage(games);
     $('reset').hidden = !modified || !active;
     $('reset').disabled = busy;
     $('signin').hidden = !state.enabled || signed;
