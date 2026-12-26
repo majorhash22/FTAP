@@ -430,15 +430,23 @@ test('playoff winners advance, losers drop, and a reset clears only dependent re
   }
   assert.deepEqual([reset.gf.home, reset.gf.away], [null, null]);
   assert.equal((await call('/api/groups')).body.playoffs.at(-1).winner, null);
+
+  // Publishing the upper result replaces the provisional loser in one save.
   await edit('lb2b', 'kat-and-friends', null, null);
-  await edit('lb2a', 'baddiengan', 'wraith', null);
-  const conflict = await call('/api/admin/playoffs/ub1a', 'PUT', { revision, home: 'apex', away: 'scourge', score: [1, 0] });
-  assert.equal(conflict.response.status, 400);
-  assert.match(conflict.body.error, /manual assignment/);
-  await edit('lb2a', null, 'wraith', null);
+  await edit('lb2a', 'baddiengan', 'wraith', [1, 0]);
+  await edit('lb3', 'baddiengan', 'kat-and-friends', [1, 0]);
+  await edit('ub2', 'apex', 'kneegrow', [2, 1]);
   const restored = await edit('ub1a', 'apex', 'scourge', [1, 0]);
   assert.equal(restored.lb2a.home, 'scourge');
   assert.equal(restored.lb2a.away, 'wraith');
+  assert.deepEqual(restored.lb2a.auto, [true, false]);
+  assert.equal(restored.lb2a.score, null);
+  assert.equal(restored.lb3.home, null);
+  assert.equal(restored.lb3.score, null);
+  assert.deepEqual(restored.ub2.auto, [true, true]);
+  assert.deepEqual(restored.ub2.score, [2, 1]);
+  const published = (await call('/api/groups')).body.playoffs.find(match => match.id === 'lb2a');
+  assert.deepEqual(published, { id: 'lb2a', home: 'scourge', away: 'wraith', score: null, winner: null });
 });
 test('persists published results across database reopening and revokes sessions on restart', async t => {
   const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'ftap-api-test-')));

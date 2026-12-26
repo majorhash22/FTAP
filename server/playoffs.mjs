@@ -45,13 +45,8 @@ export function playoffMatches(saved, change = null) {
     const edit = change?.id === game.id ? change : null;
     const [homeFeed, awayFeed] = sources.map(source => participant(source, results));
     const auto = [!!homeFeed, !!awayFeed];
-    if ((homeFeed && !old.auto?.[0] && old.home && homeFeed !== old.home) ||
-        (awayFeed && !old.auto?.[1] && old.away && awayFeed !== old.away)) {
-      const target = game.bracket + (game.round ? ' round ' + game.round : '') + (game.number ? ', game ' + game.number : '');
-      requireValue(false, 'Clear the conflicting manual assignment in ' + target + ' first.');
-    }
-    // An open slot can be seeded manually. When its feeder is reset, remove the
-    // old automatic entrant and invalidate only results whose pairing changed.
+    // A published result replaces any provisional team in its slot.
+    // Resetting that result leaves the slot empty.
     const home = homeFeed || (edit ? edit.home : old.auto?.[0] ? null : old.home);
     const away = awayFeed || (edit ? edit.away : old.auto?.[1] ? null : old.away);
     if (edit) requireValue(edit.home === home && edit.away === away, 'Change the result that supplied this team first.');
